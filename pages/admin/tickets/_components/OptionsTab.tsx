@@ -405,35 +405,35 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                     </div>
                                   }
                                 >
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3 items-start">
+                                  <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-x-4 gap-y-3 items-start">
                                     <p className="col-span-full flex items-center gap-1 text-xs uppercase tracking-wide text-gray-500">
                                       <Lock className="h-3 w-3" /> Supplier prices
                                     </p>
                                 <InputField
                                   label="Original"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.supplierOriginalPrice ?? ticketType.originalPrice ?? ""}
                                   disabled={true}
                                 />
-                                <div className="hidden lg:block" />
+                                <div className="hidden 2xl:block" />
                                 <InputField
                                   label="Net"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.nettPrice ?? ""}
                                   disabled={true}
                                 />
                                 <InputField
                                   label="Minimum selling"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.minimumSellingPrice ?? ""}
                                   disabled={true}
                                 />
                                 <InputField
                                   label="Recommended selling"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.recommendedSellingPrice ?? ""}
                                   disabled={true}
@@ -442,7 +442,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                     <p className="col-span-full mt-1 text-xs uppercase tracking-wide text-gray-500">DH prices</p>
                                 <InputField
                                   label="Custom original"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.customOriginalPrice ?? ""}
                                   onChange={(e) =>
@@ -455,7 +455,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 />
                                 <InputField
                                   label="Selling"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.dhSellingPrice ?? ""}
                                   onChange={(e) =>
@@ -465,7 +465,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 />
                                 <InputField
                                   label="Net"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.dhNetPrice ?? ""}
                                   onChange={(e) =>
@@ -475,7 +475,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 />
                                 <InputField
                                   label="Minimum selling"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.dhMinimumSellingPrice ?? ""}
                                   onChange={(e) =>
@@ -485,7 +485,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 />
                                 <InputField
                                   label="Recommended selling"
-                                  className="[&_label]:whitespace-nowrap"
+                                  className="min-w-0 [&_label]:whitespace-nowrap"
                                   type="number"
                                   value={ticketType.dhRecommendedSellingPrice ?? ""}
                                   onChange={(e) =>
