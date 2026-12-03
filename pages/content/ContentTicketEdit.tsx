@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Plus, RefreshCw, Ticket, Trash2 } from "lucide-react";
 import PageContainer from "@/components/PageContainer";
 import EmptyState from "@/components/EmptyState";
 import MascotLoader from "@/components/MascotLoader";
@@ -397,60 +397,75 @@ const ContentTicketEdit = () => {
             ["Ticket validity", o.ticketValidity],
             ["Published", o.isPublished],
             ["Cancellable", o.isCancellable],
-            ...types.map((t): [string, unknown] => [
-              `Supplier original price, ${t.name}`,
-              t.supplierOriginalPrice == null ? "Not set" : t.supplierOriginalPrice,
-            ]),
           ]}
         />
-        <SectionCard title="Ticket types">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Ticket className="h-4 w-4 text-indigo-600" />
+            <h5 className="font-medium">Ticket types ({types.length})</h5>
+          </div>
           {types.map((t) => {
-            const tb = mk(`t:${o.id}:${t.id}`, t.name);
             const pb = mk(`c:${o.id}:${t.id}`, t.customOriginalPrice ?? "", false);
             const gone = deleted || !!t.deletedAt;
             const perr = priceError(norm(`c:${o.id}:${t.id}`, pb.value));
+            const tctx = ctxFor("TicketType", t.id, t);
+            const keys = ["name", ...tctx.updates.map((u) => u.field)].map((f) => fieldKey("TicketType", t.id, f));
+            const unsaved = items.some((i) => i.kind === "unsaved" && i.entityName === "TicketType" && i.entityId === t.id);
             return (
-              <div key={t.id} className="space-y-4">
-                <FieldFrame
-                  ctx={ctxFor("TicketType", t.id, t)}
-                  names={["name"]}
-                  label={`Ticket type ${t.name}`}
-                  current={tb.value}
-                  showLabel
-                  disabled={gone}
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="min-w-[14rem] flex-1">
-                      <TextInput
-                        aria-label={`Ticket type ${t.name}`}
-                        value={tb.value}
-                        disabled={gone}
-                        onChange={tb.onChange}
-                      />
-                    </div>
-                    {t.deletedAt && <DeletedBadge at={t.deletedAt} />}
-                    {(t.ageFrom != null || t.ageTo != null) && (
-                      <span className="text-xs text-gray-400">Age {t.ageFrom ?? "-"} to {t.ageTo ?? "-"}</span>
-                    )}
+              <div
+                key={t.id}
+                data-field-key={Array.from(new Set(keys)).join(" ")}
+                className={`space-y-3 rounded-lg border border-l-4 p-4 ${
+                  gone ? "border-gray-200 border-l-gray-400 bg-gray-50 opacity-75" : "border-indigo-100 border-l-indigo-500 bg-indigo-50/40"
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-100 text-indigo-600">
+                      <Ticket className="h-4 w-4" />
+                    </span>
+                    <h6 className="text-base font-semibold text-gray-900">{t.name}</h6>
                   </div>
-                </FieldFrame>
-                <div>
+                  {(t.ageFrom != null || t.ageTo != null) && (
+                    <span className="text-xs text-gray-500">Age {t.ageFrom ?? "-"} to {t.ageTo ?? "-"}</span>
+                  )}
+                  {t.deletedAt && <DeletedBadge at={t.deletedAt} />}
+                  <div className="ml-auto flex items-center gap-2">
+                    {tctx.updates.length > 0 && (
+                      <SupplierBadge count={tctx.updates.length} onClick={() => tctx.onOpenUpdates(tctx.updates)} />
+                    )}
+                    {unsaved && <UnsavedChip />}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
                   <InputField
-                    label="Custom original price"
+                    label="Supplier original price"
+                    className="[&_label]:whitespace-nowrap"
                     type="number"
-                    min="0"
-                    step="any"
-                    placeholder="Empty = use supplier price"
-                    disabled={gone}
-                    value={pb.value ?? ""}
-                    onChange={(e) => pb.onChange(e.target.value)}
+                    disabled
+                    value={t.supplierOriginalPrice ?? ""}
+                    placeholder="Not set"
                   />
-                  {perr && <p className="mt-1 text-xs text-red-600">{perr}</p>}
+                  <div>
+                    <InputField
+                      label="Custom original price"
+                      className="[&_label]:whitespace-nowrap"
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder={t.supplierOriginalPrice == null ? "Empty = use supplier price" : `Supplier: ${t.supplierOriginalPrice}`}
+                      title="Empty = use the supplier price"
+                      disabled={gone}
+                      value={pb.value ?? ""}
+                      onChange={(e) => pb.onChange(e.target.value)}
+                    />
+                    {perr && <p className="mt-1 text-xs text-red-600">{perr}</p>}
+                  </div>
                 </div>
               </div>
             );
           })}
-        </SectionCard>
+        </div>
       </PackageCardShell>
     );
   };

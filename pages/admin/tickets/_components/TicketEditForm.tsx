@@ -481,6 +481,7 @@ const TicketEditForm: React.FC<Props> = ({
         staged: staged ?? {},
         dirtyFields,
         options: watch("productOptions"),
+        defaultOptions: form.formState.defaultValues?.productOptions as any[] | undefined,
         content: productContent.data,
       });
   const updatesTabItems = items.filter((i) => i.kind === "supplier" || i.staged);

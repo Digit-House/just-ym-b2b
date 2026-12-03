@@ -56,14 +56,14 @@ const ContentDiffField = ({
             </div>
           </div>
         ) : (
-          <div className="flex-1 rounded-md border border-dashed border-gray-200 bg-gray-50 px-3 py-2 text-sm italic text-gray-700">
+          <div className="rounded-md border border-dashed border-gray-200 bg-gray-50 px-3 py-2 text-sm italic text-gray-700">
             {locked ? "Not changed in this save" : "Same as supplier"}
           </div>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{locked ? "After" : "Current"}</p>
-        <fieldset disabled={disabled} className="min-w-0 flex-1">
+        <fieldset data-diff-current disabled={disabled} className="min-w-0 flex-1">
           {children}
         </fieldset>
       </div>
