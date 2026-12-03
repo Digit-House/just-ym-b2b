@@ -19,12 +19,14 @@ import { Label } from "@/components/ui/label";
 import {
   AlertCircle,
   FileText,
+  Lock,
   Tag,
+  Ticket,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import ReadOnly from "@/components/ReadOnly";
 import { formatUtcDate } from "@/lib/dateFormat";
-import { ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
+import { OwnerTicketTypeBox, ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
 
 type OptionsTabProps = {
@@ -236,7 +238,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                             {/* English */}
                             <ReviewField entity="ProductOption" entityId={option.id ?? undefined} names={["description"]} label="Package description" current={option.description}>
                             <div className="space-y-3">
-                              <h5 className="text-sm font-medium text-gray-600 uppercase tracking-wider">
+                              <h5 className="own-label text-sm font-medium text-gray-600 uppercase tracking-wider">
                                 English
                               </h5>
                               <RichText
@@ -254,7 +256,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                             {/* Myanmar */}
                             <ReviewField entity="ProductOption" entityId={option.id ?? undefined} names={["description_mm"]} label="Package description (Myanmar)" current={option.description_mm}>
                             <div className="space-y-3">
-                              <h5 className="text-sm font-medium text-gray-600 uppercase tracking-wider">
+                              <h5 className="own-label text-sm font-medium text-gray-600 uppercase tracking-wider">
                                 Myanmar
                               </h5>
                               <RichText
@@ -374,8 +376,9 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
 
                         {/* Ticket Types */}
                         <div className="mb-4">
-                          <div className="flex justify-between items-center mb-3">
-                            <h5 className="font-medium">Ticket Types</h5>
+                          <div className="flex items-center gap-2 mb-3">
+                            <Ticket className="h-4 w-4 text-indigo-600" />
+                            <h5 className="font-medium">Ticket types ({option.ticketTypes?.length ?? 0})</h5>
                           </div>
 
                           {option.ticketTypes?.map(
@@ -385,179 +388,113 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                   ?.ticketTypes?.[ticketIndex];
 
                               return (
-                                <div
+                                <OwnerTicketTypeBox
                                   key={`${optionIndex}-${ticketIndex}`}
-                                  className={`p-4 rounded-lg border mb-3 ${
+                                  ticketTypeId={ticketType.ticketTypeId ?? undefined}
+                                  className={`p-4 rounded-lg border border-l-4 mb-3 ${
                                     ticketErrors
-                                      ? "bg-red-50 border-red-300"
-                                      : "bg-white"
+                                      ? "bg-red-50 border-red-300 border-l-red-500"
+                                      : "bg-indigo-50/40 border-indigo-100 border-l-indigo-500"
                                   }`}
-                                >
-                                  <div className="flex justify-between items-start mb-3">
-                                    <ReviewField entity="TicketType" entityId={ticketType.ticketTypeId ?? undefined} names={["name"]} label="Ticket type name" current={ticketType.name}>
-                                    <h6 className="font-medium">
-                                      {ticketType.name}
-                                    </h6>
-                                    </ReviewField>
-                                  </div>
-
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <InputField
-                                      label="Original Price (GlobalTix)"
-                                      type="number"
-                                      value={
-                                        ticketType.supplierOriginalPrice ??
-                                        ticketType.originalPrice ??
-                                        ""
-                                      }
-                                      disabled={true}
-                                    />
-
-                                    <div className="flex flex-col gap-1">
-                                      <InputField
-                                        label="Custom original price"
-                                        type="number"
-                                        min={0}
-                                        value={
-                                          ticketType.customOriginalPrice ?? ""
-                                        }
-                                        onChange={(e) => {
-                                          const value =
-                                            e.target.value === ""
-                                              ? null
-                                              : Number(e.target.value);
-                                          updateTicketType(
-                                            optionIndex,
-                                            ticketIndex,
-                                            "customOriginalPrice",
-                                            value
-                                          );
-                                        }}
-                                        errMsg={
-                                          ticketErrors?.customOriginalPrice
-                                            ?.message
-                                        }
-                                      />
-                                      <p className="text-xs text-gray-500">
-                                        Empty = use GlobalTix price
-                                      </p>
+                                  title={
+                                    <div className="flex items-center gap-2">
+                                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-100 text-indigo-600">
+                                        <Ticket className="h-4 w-4" />
+                                      </span>
+                                      <h6 className="text-base font-semibold text-gray-900">{ticketType.name}</h6>
                                     </div>
+                                  }
+                                >
+                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3 items-start">
+                                    <p className="col-span-full flex items-center gap-1 text-xs uppercase tracking-wide text-gray-500">
+                                      <Lock className="h-3 w-3" /> Supplier prices
+                                    </p>
+                                <InputField
+                                  label="Original"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.supplierOriginalPrice ?? ticketType.originalPrice ?? ""}
+                                  disabled={true}
+                                />
+                                <div className="hidden lg:block" />
+                                <InputField
+                                  label="Net"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.nettPrice ?? ""}
+                                  disabled={true}
+                                />
+                                <InputField
+                                  label="Minimum selling"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.minimumSellingPrice ?? ""}
+                                  disabled={true}
+                                />
+                                <InputField
+                                  label="Recommended selling"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.recommendedSellingPrice ?? ""}
+                                  disabled={true}
+                                />
 
-                                    <InputField
-                                      label="Net Price"
-                                      type="number"
-                                      value={ticketType.nettPrice ?? ""}
-                                      disabled={true}
-                                    />
-
-                                    <InputField
-                                      label="Minimum Selling Price"
-                                      type="number"
-                                      value={
-                                        ticketType.minimumSellingPrice ?? ""
-                                      }
-                                      disabled={true}
-                                    />
-
-                                    <InputField
-                                      label="Recommended Selling Price"
-                                      type="number"
-                                      value={
-                                        ticketType.recommendedSellingPrice ?? ""
-                                      }
-                                      disabled={true}
-                                    />
-
-                                    <InputField
-                                      label="DH Selling Price"
-                                      type="number"
-                                      value={ticketType.dhSellingPrice ?? ""}
-                                      onChange={(e) => {
-                                        const value =
-                                          e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value);
-                                        updateTicketType(
-                                          optionIndex,
-                                          ticketIndex,
-                                          "dhSellingPrice",
-                                          value
-                                        );
-                                      }}
-                                      errMsg={
-                                        ticketErrors?.dhSellingPrice?.message
-                                      }
-                                    />
-
-                                    <InputField
-                                      label="DH Net Price"
-                                      type="number"
-                                      value={ticketType.dhNetPrice ?? ""}
-                                      onChange={(e) => {
-                                        const value =
-                                          e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value);
-                                        updateTicketType(
-                                          optionIndex,
-                                          ticketIndex,
-                                          "dhNetPrice",
-                                          value
-                                        );
-                                      }}
-                                      errMsg={ticketErrors?.dhNetPrice?.message}
-                                    />
-
-                                    <InputField
-                                      label="DH Minimum Selling Price"
-                                      type="number"
-                                      value={
-                                        ticketType.dhMinimumSellingPrice ?? ""
-                                      }
-                                      onChange={(e) => {
-                                        const value =
-                                          e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value);
-                                        updateTicketType(
-                                          optionIndex,
-                                          ticketIndex,
-                                          "dhMinimumSellingPrice",
-                                          value
-                                        );
-                                      }}
-                                      errMsg={
-                                        ticketErrors?.dhRecommendedSellingPrice
-                                          ?.message
-                                      }
-                                    />
-
-                                    <InputField
-                                      label="DH Recommended Selling Price"
-                                      type="number"
-                                      value={
-                                        ticketType.dhRecommendedSellingPrice ??
-                                        ""
-                                      }
-                                      onChange={(e) => {
-                                        const value =
-                                          e.target.value === ""
-                                            ? null
-                                            : Number(e.target.value);
-                                        updateTicketType(
-                                          optionIndex,
-                                          ticketIndex,
-                                          "dhRecommendedSellingPrice",
-                                          value
-                                        );
-                                      }}
-                                      errMsg={
-                                        ticketErrors?.dhRecommendedSellingPrice
-                                          ?.message
-                                      }
-                                    />
+                                    <p className="col-span-full mt-1 text-xs uppercase tracking-wide text-gray-500">DH prices</p>
+                                <InputField
+                                  label="Custom original"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.customOriginalPrice ?? ""}
+                                  onChange={(e) =>
+                                    updateTicketType(optionIndex, ticketIndex, "customOriginalPrice", e.target.value === "" ? null : Number(e.target.value))
+                                  }
+                                  errMsg={ticketErrors?.customOriginalPrice?.message}
+                                  min={0}
+                                  placeholder={`Supplier: ${ticketType.supplierOriginalPrice ?? ticketType.originalPrice ?? ""}`}
+                                  title="Empty = use the supplier price"
+                                />
+                                <InputField
+                                  label="Selling"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.dhSellingPrice ?? ""}
+                                  onChange={(e) =>
+                                    updateTicketType(optionIndex, ticketIndex, "dhSellingPrice", e.target.value === "" ? null : Number(e.target.value))
+                                  }
+                                  errMsg={ticketErrors?.dhSellingPrice?.message}
+                                />
+                                <InputField
+                                  label="Net"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.dhNetPrice ?? ""}
+                                  onChange={(e) =>
+                                    updateTicketType(optionIndex, ticketIndex, "dhNetPrice", e.target.value === "" ? null : Number(e.target.value))
+                                  }
+                                  errMsg={ticketErrors?.dhNetPrice?.message}
+                                />
+                                <InputField
+                                  label="Minimum selling"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.dhMinimumSellingPrice ?? ""}
+                                  onChange={(e) =>
+                                    updateTicketType(optionIndex, ticketIndex, "dhMinimumSellingPrice", e.target.value === "" ? null : Number(e.target.value))
+                                  }
+                                  errMsg={ticketErrors?.dhMinimumSellingPrice?.message}
+                                />
+                                <InputField
+                                  label="Recommended selling"
+                                  className="[&_label]:whitespace-nowrap"
+                                  type="number"
+                                  value={ticketType.dhRecommendedSellingPrice ?? ""}
+                                  onChange={(e) =>
+                                    updateTicketType(optionIndex, ticketIndex, "dhRecommendedSellingPrice", e.target.value === "" ? null : Number(e.target.value))
+                                  }
+                                  errMsg={ticketErrors?.dhRecommendedSellingPrice?.message}
+                                />
                                   </div>
-                                </div>
+                                </OwnerTicketTypeBox>
                               );
                             }
                           )}

@@ -36,6 +36,8 @@ const ownerTabOfField = (entityName: string, field: string) =>
   entityName === "Product" ? OWNER_TAB[sectionOfField(field)] : "options";
 export const ownerTabOf = (su: SupplierUpdateT) => ownerTabOfField(su.entityName, su.field);
 
+const changed = (a: unknown, b: unknown) => JSON.stringify(a ?? null) !== JSON.stringify(b ?? null);
+
 const isDirty = (v: any): boolean =>
   v === true || (Array.isArray(v) ? v.some(isDirty) : !!v && typeof v === "object" && Object.values(v).some(isDirty));
 
@@ -43,12 +45,14 @@ const isDirty = (v: any): boolean =>
  * Everything that needs attention on the owner form: pending supplier updates (a staged choice counts as
  * unsaved, not pending) and fields changed in the form, read from react-hook-form dirtyFields (vs initialValues).
  */
-export const ownerAttention = ({ productId, updates, staged, dirtyFields, options, content }: {
+export const ownerAttention = ({ productId, updates, staged, dirtyFields, options, defaultOptions, content }: {
   productId: string;
   updates: SupplierUpdateT[];
   staged: Staged;
   dirtyFields: any;
   options: any[] | undefined;
+  /** Packages as loaded (form default values): unsaved package and ticket type edits are a diff against these. */
+  defaultOptions: any[] | undefined;
   content?: ProductContentT;
 }): AttentionItem[] => {
   const out = supplierItems(updates, staged, ownerTabOf, (su) => optionIdOfUpdate(su, content));
@@ -63,14 +67,17 @@ export const ownerAttention = ({ productId, updates, staged, dirtyFields, option
       label: fieldLabel(field),
     });
   Object.entries(dirtyFields ?? {}).forEach(([k, v]) => k !== "productOptions" && isDirty(v) && add("Product", productId, k));
-  ((dirtyFields?.productOptions as any[]) ?? []).forEach((od, i) => {
-    const o = options?.[i];
-    if (!o?.id || !od) return;
-    Object.entries(od).forEach(([k, v]) => {
-      if (k !== "ticketTypes") return isDirty(v) && add("ProductOption", o.id, k, o.id);
-      (v as any[]).forEach((td, j) => {
-        const t = o.ticketTypes?.[j];
-        if (t && td) Object.entries(td).forEach(([tk, tv]) => isDirty(tv) && add("TicketType", t.ticketTypeId, tk, o.id));
+  // Packages are diffed against their loaded values, not read from dirtyFields: setValue on the whole
+  // productOptions array makes react-hook-form store dirtyFields.productOptions as `true`, not a per-index array.
+  (Array.isArray(options) ? options : []).forEach((o, i) => {
+    if (!o?.id) return;
+    const d = defaultOptions?.find((x) => x?.id === o.id) ?? defaultOptions?.[i];
+    Object.keys(o).forEach((k) => {
+      if (k !== "ticketTypes") return changed(o[k], d?.[k]) && add("ProductOption", o.id, k, o.id);
+      (Array.isArray(o.ticketTypes) ? o.ticketTypes : []).forEach((t: any, j: number) => {
+        if (!t?.ticketTypeId) return;
+        const dt = d?.ticketTypes?.find((x: any) => x?.ticketTypeId === t.ticketTypeId) ?? d?.ticketTypes?.[j];
+        Object.keys(t).forEach((tk) => changed(t[tk], dt?.[tk]) && add("TicketType", t.ticketTypeId, tk, o.id));
       });
     });
   });
@@ -310,8 +317,7 @@ export const ReviewField = ({
         updates: v.updates.filter((u) => u.entityId === id && !v.staged[u.id]),
         dirty: (() => {
           const mine = v.items.filter((i) => i.kind === "unsaved" && i.entityName === entity && i.entityId === id);
-          // any edit on a ticket type marks its row, which only has the name control
-          return entity === "TicketType" && mine.length ? names : mine.map((i) => i.field);
+          return mine.map((i) => i.field);
         })(),
         onOpenUpdates: v.openUpdates,
         busy: v.always.isPending,
@@ -343,6 +349,40 @@ export const OwnerFieldBox = ({ entityId, fields, children }: { entityId: string
           {unsaved && <UnsavedChip />}
         </div>
       )}
+      {children}
+    </div>
+  );
+};
+
+/** Ticket type card: header (title left, supplier badge and unsaved chip right) and the scroll anchor for every field of the type. */
+export const OwnerTicketTypeBox = ({
+  ticketTypeId,
+  title,
+  className,
+  children,
+}: {
+  ticketTypeId?: string;
+  title: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const v = useContext(Ctx);
+  const mine = (u: { entityName: string; entityId: string }) => u.entityName === "TicketType" && u.entityId === ticketTypeId;
+  const us = ticketTypeId ? (v?.updates ?? []).filter((u) => mine(u) && !v!.staged[u.id]) : [];
+  const unsaved = !!ticketTypeId && (v?.items ?? []).some((i) => i.kind === "unsaved" && mine(i));
+  // every update of this type, staged too, so "Go to field" from the Supplier updates tab always finds the card
+  const fields = Array.from(new Set(["name", ...(v?.updates ?? []).filter(mine).map((u) => u.field)]));
+  return (
+    <div data-field-key={ticketTypeId ? fields.map((f) => fieldKey("TicketType", ticketTypeId, f)).join(" ") : undefined} className={className}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        {title}
+        {(us.length > 0 || unsaved) && (
+          <div className="ml-auto flex items-center justify-end gap-2">
+            {us.length > 0 && <SupplierBadge count={us.length} onClick={() => v!.openUpdates(us)} />}
+            {unsaved && <UnsavedChip />}
+          </div>
+        )}
+      </div>
       {children}
     </div>
   );
