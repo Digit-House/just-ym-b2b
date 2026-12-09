@@ -6,14 +6,17 @@ import { Collapsible, Thumb, formatPlain, formatPrice, itemText, mediaPath } fro
 import { asList, summarize, tally } from "./helpers";
 import { useChangeReview } from "./context";
 import SentenceDiff from "./SentenceDiff";
-import { isRichText } from "./textDiff";
+import { isRichText, myStyle } from "./textDiff";
 import type { ReviewItem, ReviewLabels } from "./types";
 
 const DEL = "rounded bg-red-100 px-0.5 text-red-700 line-through";
 const ADD = "rounded bg-green-100 px-0.5 font-bold text-green-800";
+/** Whole text as written (line breaks kept); very long text scrolls. */
+const PlainText = ({ text }: { text: string }) =>
+  text ? <p className="max-h-72 overflow-auto whitespace-pre-wrap break-words leading-relaxed" style={myStyle(text)}>{text}</p> : <Empty />;
 const Empty = () => <span className="text-gray-500">Empty</span>;
 
-/** Short single-line values: inline word diff. Longer text goes through SentenceDiff (see ChangeBlocks). */
+/** Short single-line values: inline word diff. Longer text: plain columns plus the SentenceDiff box (see ChangeBlocks). */
 const TextBlocks = ({ it }: { it: ReviewItem }) => {
   const f = it.field ?? "";
   const parts = diffWords(formatPlain(it.before, f), formatPlain(it.after, f));
@@ -102,30 +105,23 @@ const BODY = { text: TextBlocks, longtext: TextBlocks, list: ListBlocks, image: 
 export const ChangeBlocks = ({ item, labels, afterNode, unchanged, stack }: { item: ReviewItem; labels: ReviewLabels; afterNode?: ReactNode; unchanged?: boolean; stack?: boolean }) => {
   const plain = (v: unknown) => formatPlain(v, item.field ?? "");
   const rich = !unchanged && (item.kind === "text" || item.kind === "longtext") && isRichText(plain(item.before), plain(item.after));
-  if (rich && !afterNode)
-    // read-only (saved versions, supplier updates): one unified list, no second column
-    return (
-      <div className="min-w-0">
-        <p className="mb-1 text-xs font-medium text-gray-600">{labels.before} → {labels.after}</p>
-        <div className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">
-          <SentenceDiff before={item.before} after={item.after} />
-        </div>
-      </div>
-    );
-  const [before, after] = unchanged ? [null, null] : rich ? [<SentenceDiff key="s" before={item.before} after={item.after} />, null] : (BODY[item.kind]({ it: item }) as ReactNode[]);
+  const [before, after] = unchanged ? [null, null] : rich ? [<PlainText key="p" text={plain(item.before)} />, <PlainText key="p" text={plain(item.after)} />] : (BODY[item.kind]({ it: item }) as ReactNode[]);
   return (
-    // Unchanged: no Before column. The Before slot stays a (null) child so the After block never moves in the tree.
-    <div className={`grid items-start gap-3 ${unchanged || stack ? "" : "min-[760px]:grid-cols-2"}`}>
-      {unchanged ? null : (
+    <div className="space-y-3">
+      {/* Unchanged: no Before column. The Before slot stays a (null) child so the After block never moves in the tree. */}
+      <div className={`grid items-start gap-3 ${unchanged || stack ? "" : "min-[760px]:grid-cols-2"}`}>
+        {unchanged ? null : (
+          <div className="min-w-0">
+            <p className="mb-1 text-xs font-medium text-gray-600">{labels.before}</p>
+            <div className="rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800">{before}</div>
+          </div>
+        )}
         <div className="min-w-0">
-          <p className="mb-1 text-xs font-medium text-gray-600">{labels.before}</p>
-          <div className="rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800">{before}</div>
+          <p className="mb-1 text-xs font-medium text-gray-600">{labels.after}</p>
+          {afterNode ?? <div className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">{after}</div>}
         </div>
-      )}
-      <div className="min-w-0">
-        <p className="mb-1 text-xs font-medium text-gray-600">{labels.after}</p>
-        {afterNode ?? <div className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">{after}</div>}
       </div>
+      {rich && <SentenceDiff before={item.before} after={item.after} />}
     </div>
   );
 };

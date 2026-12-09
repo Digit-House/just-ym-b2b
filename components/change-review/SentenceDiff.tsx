@@ -1,6 +1,6 @@
 import { ReactNode, useMemo, useState } from "react";
 import { formatPlain } from "@/components/DiffView";
-import { diffText, type Row } from "./textDiff";
+import { diffText, myStyle, type Row } from "./textDiff";
 
 const STYLE = {
   del: { row: "bg-red-50", mark: "rounded bg-red-200", sign: "\u2212" },
@@ -13,27 +13,20 @@ const RowView = ({ row }: { row: Row }) => {
   return (
     <div className={`grid grid-cols-[1.25rem_1fr] gap-1 px-1 py-0.5 ${s.row}`}>
       <span className="select-none text-center font-semibold text-gray-600" aria-hidden>{s.sign}</span>
-      <p className="min-w-0 whitespace-pre-wrap break-words leading-relaxed">
+      <p className="min-w-0 whitespace-pre-wrap break-words leading-relaxed" style={myStyle(row.text)}>
         {row.pieces ? row.pieces.map((p, i) => <span key={i} className={p.mark ? s.mark : undefined}>{p.text}</span>) : row.text}
       </p>
     </div>
   );
 };
 
-/** GitHub-style sentence rows: removed (red, -) and added (green, +), edited pairs with word marks, long unchanged runs folded. */
+/** The "Changes" box: GitHub-style sentence rows: removed (red, -) and added (green, +), edited pairs with word marks, long unchanged runs folded. */
 const SentenceDiff = ({ before, after }: { before: unknown; after: unknown }) => {
   const b = formatPlain(before, "");
   const a = formatPlain(after, "");
   const d = useMemo(() => diffText(b, a), [b, a]);
   const [open, setOpen] = useState<number[]>([]);
-  if (d.rewritten)
-    return (
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-gray-700">Rewritten</p>
-        <p className="whitespace-pre-wrap break-words rounded bg-red-50 p-2 leading-relaxed">{b}</p>
-        <p className="whitespace-pre-wrap break-words rounded bg-green-50 p-2 leading-relaxed">{a}</p>
-      </div>
-    );
+  if (d.rewritten) return null; // both texts are already shown in full beside each other
   // runs of more than 2 unchanged sentences keep 1 sentence of context next to a change and fold the rest
   const out: ReactNode[] = [];
   const rows = d.rows;
@@ -66,7 +59,12 @@ const SentenceDiff = ({ before, after }: { before: unknown; after: unknown }) =>
     }
     i = j;
   }
-  return <div className="space-y-0.5">{out}</div>;
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-xs font-medium text-gray-600">Changes</p>
+      <div className="space-y-0.5 rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">{out}</div>
+    </div>
+  );
 };
 
 export default SentenceDiff;

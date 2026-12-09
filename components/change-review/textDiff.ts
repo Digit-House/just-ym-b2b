@@ -1,10 +1,24 @@
-import { diffArrays, diffWords } from "diff";
+import { diffArrays } from "diff";
 
-/** Sentences of a text: split after . ! ? and the Myanmar full stop, and on newlines; whitespace collapsed. */
+/** Sentences of a text: split on newlines, after the Myanmar full stop, and after . ! ? followed by a space (so 3.5 and 8:00 stay whole). "\u104a" stays inside. */
 export const splitSentences = (text: string): string[] =>
-  (text.match(/[^.!?\u104b\n]+(?:[.!?\u104b]+["'\u201d\u2019)\]]*)?|[.!?\u104b]+/g) ?? []).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  text
+    .split(/\n+|(?<=\u104b)(?!\u104b)|(?<=[.!?]["'\u201d\u2019)\]]*)\s+/u)
+    .map((s) => (s ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
 
-const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+// Burmese has no spaces between words: the word segmenter gives real words. Without it, sentences are diffed whole (no word marks).
+const segmenter: { segment(s: string): Iterable<{ segment: string; isWordLike?: boolean }> } | null =
+  typeof Intl !== "undefined" && (Intl as any).Segmenter ? new (Intl as any).Segmenter("my", { granularity: "word" }) : null;
+
+const tokens = (s: string): string[] => (segmenter ? [...segmenter.segment(s)].map((x) => x.segment) : []);
+const words = (s: string): string[] =>
+  segmenter ? [...segmenter.segment(s.toLowerCase())].filter((x) => x.isWordLike).map((x) => x.segment) : s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+
+/** Font and line height for text holding Myanmar characters, so stacked marks are not clipped. */
+export const hasMyanmar = (s: string) => /[\u1000-\u109f]/.test(s);
+export const myStyle = (s: string) =>
+  hasMyanmar(s) ? { fontFamily: '"Noto Sans Myanmar","Myanmar Text",Padauk,sans-serif', lineHeight: 1.9 } : undefined;
 
 /** Shared words (counted once each) over the longer word count: 0 to 1. */
 export const similarity = (a: string, b: string): number => {
@@ -22,6 +36,8 @@ export const similarity = (a: string, b: string): number => {
   });
   return shared / Math.max(wa.length, wb.length);
 };
+
+const merge = (ps: Piece[]) => ps.reduce<Piece[]>((o, p) => (o.length && o[o.length - 1].mark === p.mark ? ((o[o.length - 1].text += p.text), o) : (o.push({ ...p }), o)), []);
 
 export type Piece = { text: string; mark: boolean };
 export type Row = { kind: "same" | "del" | "add"; text: string; pieces?: Piece[] };
@@ -58,9 +74,14 @@ export const diffText = (before: string, after: string): TextDiffResult => {
         out.push({ kind: "add", text });
         added++;
       });
-      const w = diffWords(d, adds[k]);
-      out.push({ kind: "del", text: d, pieces: w.filter((x) => !x.added).map((x) => ({ text: x.value, mark: !!x.removed })) });
-      out.push({ kind: "add", text: adds[k], pieces: w.filter((x) => !x.removed).map((x) => ({ text: x.value, mark: !!x.added })) });
+      if (segmenter) {
+        const w = diffArrays(tokens(d), tokens(adds[k]));
+        out.push({ kind: "del", text: d, pieces: merge(w.filter((x) => !x.added).map((x) => ({ text: x.value.join(""), mark: !!x.removed }))) });
+        out.push({ kind: "add", text: adds[k], pieces: merge(w.filter((x) => !x.removed).map((x) => ({ text: x.value.join(""), mark: !!x.added }))) });
+      } else {
+        out.push({ kind: "del", text: d });
+        out.push({ kind: "add", text: adds[k] });
+      }
       edited++;
       j = k + 1;
     }
