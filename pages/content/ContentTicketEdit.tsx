@@ -26,6 +26,7 @@ import {
 } from "@/graphql/contentEditorReview";
 import { getSignedUrlAndImageDataUpload } from "@/util";
 import { getErrMsg } from "@/util/initData";
+import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { sameRichText } from "@/lib/richText";
 import { ContentMediaT, ContentOptionT, ProductContentT, ReviewMetaT, SupplierUpdateT } from "@/types/contentEditor.type";
 import AddRelated from "@/pages/admin/tickets/_components/AddRelated";
@@ -176,7 +177,7 @@ const ContentTicketEdit = () => {
       toast.success("Ticket content saved");
       setEdits({});
       setStaged({});
-      ["productContent", "supplierUpdates", "contentProducts", "auditLogs"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      await invalidateTicketData(qc, id);
     },
     onError: (err) => {
       if (isConflict(err)) void handleConflict(qc, id, setStaged);
@@ -184,10 +185,7 @@ const ContentTicketEdit = () => {
     },
   });
 
-  const reloadAll = () =>
-    ["productContent", "supplierUpdates", "contentProducts", "contentReviewCounts", "auditLogs"].forEach((k) =>
-      qc.invalidateQueries({ queryKey: [k] })
-    );
+  const reloadAll = () => invalidateTicketData(qc, id);
 
   const refresh = useMutation({
     mutationFn: () => refreshProductContent(id),
@@ -215,7 +213,7 @@ const ContentTicketEdit = () => {
   const always = useMutation({
     mutationFn: (v: { entityName: string; entityId: string; fields: string[] }) =>
       setAlwaysReviewFields(v.entityName, v.entityId, v.fields),
-    onSuccess: () => ["productContent", "auditLogs"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+    onSuccess: () => invalidateTicketData(qc, id),
     onError: (err) => toast.error(getErrMsg(err as any, "message")),
   });
 

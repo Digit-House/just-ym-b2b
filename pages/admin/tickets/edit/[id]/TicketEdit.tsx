@@ -14,6 +14,7 @@ import { ProductInfoT, UpdateProductPayloadT } from "@/types/product.type";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getErrMsg } from "@/util/initData";
+import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { Button } from "@/components/ui/button";
 import BackBtn from "@/components/BackBtn";
 import RelatedTicketsCarousel from "@/pages/web/ticket/_components/RelatedTicketsCarousel";
@@ -108,6 +109,7 @@ const AdminTicketEdit = () => {
       }
 
       await updateProductInfo(updatedFormData as UpdateProductPayloadT);
+      await invalidateTicketData(qc, id); // saved even if the supplier-update step below stops early
       if (Object.keys(staged).length) {
         try {
           await updateProductContent({ id, resolutions: stagedList(staged) });
@@ -118,6 +120,7 @@ const AdminTicketEdit = () => {
           return;
         }
       }
+      await invalidateTicketData(qc, id);
       toast.success("Successfully Updated !");
       navigate("/tickets");
     } catch (err) {

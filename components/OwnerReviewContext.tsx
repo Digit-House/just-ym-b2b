@@ -22,6 +22,7 @@ import { NO_VALUE, OWNER_TABS, h1Items } from "@/components/change-review/h1Item
 import { setAlwaysReviewFields } from "@/graphql/contentEditorReview";
 import { ProductContentT, SupplierUpdateT } from "@/types/contentEditor.type";
 import { getErrMsg } from "@/util/initData";
+import { invalidateTicketData } from "@/util/invalidateTicketData";
 
 const DIFF_KEY = "contentDiffView"; // same key as the editor form: one toggle per browser (D10)
 
@@ -125,7 +126,7 @@ const useValue = (productId: string) => {
   const always = useMutation({
     mutationFn: (v: { entityName: string; entityId: string; fields: string[] }) =>
       setAlwaysReviewFields(v.entityName, v.entityId, v.fields),
-    onSuccess: () => ["productContent", "auditLogs"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+    onSuccess: () => invalidateTicketData(qc, productId),
     onError: (err) => toast.error(getErrMsg(err as any, "message")),
   });
   return { content: content.data, updates: updates.data ?? [], diff, setDiff, always };
