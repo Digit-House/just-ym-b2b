@@ -13,6 +13,7 @@ import ModalWrapper from "@/components/ModalWrapper";
 import { getProductContent, getSupplierUpdates } from "@/graphql/contentEditor";
 import { ContentMediaT, ProductContentT, SupplierUpdateAction, SupplierUpdateT } from "@/types/contentEditor.type";
 import { entityLabel, fieldLabel } from "@/util/contentLabels";
+import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { errorCode } from "@/graphql/contentEditorReview";
 
 /** A supplier-update decision staged on the card; sent with the page's Save (UpdateProductContentInput.resolutions). */
@@ -36,7 +37,7 @@ export const handleConflict = async (
   setStaged: (fn: (prev: Staged) => Staged) => void
 ) => {
   toast.error("Supplier changed this field again; review the new value");
-  ["productContent", "contentProducts"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+  void invalidateTicketData(qc, productId);
   const fresh = await qc.fetchQuery({
     queryKey: ["supplierUpdates", productId],
     queryFn: () => getSupplierUpdates(productId, "PENDING"),

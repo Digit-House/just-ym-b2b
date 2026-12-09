@@ -7,6 +7,7 @@ import ReviewStatusBadge from "@/components/ReviewStatusBadge";
 import { approveContentReview, errorCode, sendBackContentReview } from "@/graphql/contentEditorReview";
 import { notifyReviewChanged } from "@/hooks/useReviewCount";
 import { getErrMsg } from "@/util/initData";
+import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { ContentReviewStatus } from "@/types/contentEditor.type";
 
 type Kind = "approve" | "sendBack";
@@ -45,9 +46,7 @@ const ReviewActions = ({
     mutationFn: (k: Kind) => (k === "approve" ? approveContentReview(productId) : sendBackContentReview(productId)),
     onSuccess: (_d, k) => {
       toast.success(COPY[k].done);
-      ["productContent", "contentProducts", "contentReviewCounts", "auditLogs", "ticket"].forEach((key) =>
-        qc.invalidateQueries({ queryKey: [key] })
-      );
+      void invalidateTicketData(qc, productId);
       notifyReviewChanged();
       if (k === "approve") onApproved?.();
     },
@@ -58,7 +57,7 @@ const ReviewActions = ({
           : getErrMsg(err as any, "message")
       );
       // The status shown is stale; reload it.
-      ["productContent", "contentReviewCounts"].forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
+      void invalidateTicketData(qc, productId);
       notifyReviewChanged();
     },
     onSettled: () => setOpen(null),
