@@ -136,6 +136,7 @@ export const FieldFrame = ({
   return (
     <div
       data-diff-row={box || undefined}
+      data-review-anchor
       data-field-key={names.map((n) => fieldKey(ctx.entityName, ctx.entityId, n)).join(" ")}
       className={
         box
@@ -181,7 +182,8 @@ export const FieldFrame = ({
           onShowPending={() => ctx.onShowPending(fieldUpdates[0])}
           disabled={disabled}
           locked={locked}
-          stack={box && names.length > 1}
+          changeId={fieldKey(ctx.entityName, ctx.entityId, f)}
+          stack={Array.isArray(current) || Array.isArray(ctx.meta.supplierBaseline?.[f]) || f === "termsAndConditions"}
         >
           {children}
         </ContentDiffField>

@@ -30,6 +30,10 @@ import { sameRichText } from "@/lib/richText";
 import { ContentMediaT, ContentOptionT, ProductContentT, ReviewMetaT, SupplierUpdateT } from "@/types/contentEditor.type";
 import AddRelated from "@/pages/admin/tickets/_components/AddRelated";
 import { searchRelatedProducts } from "@/graphql/contentEditorReview";
+import ChangeReview from "@/components/change-review/ChangeReview";
+import ImageChangeCards from "@/components/change-review/ImageChangeCards";
+import { EDITOR_TABS, NO_VALUE, h1Items } from "@/components/change-review/h1Items";
+import { BASIC_FIELDS, DETAIL_FIELDS, LOCATION_FIELDS, OPTION_FIELDS, fieldNames } from "./_components/ContentFields";
 import SupplierUpdatesPanel, {
   Resolution,
   Staged,
@@ -317,6 +321,26 @@ const ContentTicketEdit = () => {
   });
   const productCtx = ctxFor("Product", data.id, data);
 
+  // Compare with supplier (H1): one card per edited field that still differs; only fields that have a card here.
+  const productFields = new Set(fieldNames([...BASIC_FIELDS, ...DETAIL_FIELDS, ...LOCATION_FIELDS]));
+  const optionFields = new Set(fieldNames(OPTION_FIELDS));
+  const reviewOn = diff && tab !== "updates";
+  const reviewItems = reviewOn
+    ? h1Items({
+        content: data,
+        tabNames: EDITOR_TABS,
+        hidePrices: true,
+        tabOf: (en, f) => (en === "Product" ? tabOf(`p:${f}`) : "options"),
+        include: (en, f) => (en === "Product" ? productFields.has(f) || f === "image" || f === "media" : en === "ProductOption" && optionFields.has(f)),
+        current: (en, eid, f) => {
+          const key = en === "Product" ? `p:${f}` : `o:${eid}:${f}`;
+          if (key in edits) return edits[key];
+          if (en === "Product") return data[f];
+          return en === "ProductOption" ? data.productOptions.find((o) => o.id === eid)?.[f] : NO_VALUE;
+        },
+      })
+    : [];
+
   const renderGroups = (groups: FieldGroup[], bind: (f: string) => Bind, ctx: FieldCtx) => (
     <>
       {groups.map((g) => (
@@ -526,6 +550,18 @@ const ContentTicketEdit = () => {
         <TabBtn t="updates" label="Supplier updates" />
       </div>
 
+      <ChangeReview
+        enabled={reviewOn}
+        items={reviewItems}
+        labels={{ before: "Supplier original", after: "Current" }}
+        storageKey={`changeReview:editor-form:${id}`}
+        categoryOrder={Object.values(EDITOR_TABS)}
+        onNavigate={(it) => {
+          if (it.nav?.tab) setTab(it.nav.tab as TabId);
+          const optionId = it.nav?.optionId;
+          if (optionId) setOpenOpts((prev) => new Set(prev).add(optionId));
+        }}
+      >
       <div className="min-h-96 space-y-4">
         {tab === "basic" && (
           <>
@@ -550,6 +586,7 @@ const ContentTicketEdit = () => {
         {tab === "location" && renderGroups(LOCATION_GROUPS, bindProduct, productCtx)}
         {tab === "media" && (
           <>
+            <ImageChangeCards ids={[fieldKey("Product", data.id, "image"), fieldKey("Product", data.id, "media")]} />
             <SectionCard title="Cover image">
               <div data-field-key={fieldKey("Product", data.id, "image")} className="space-y-2">
                 {productBadge("image")}
@@ -633,9 +670,13 @@ const ContentTicketEdit = () => {
             staged={staged}
             onStage={onStage}
             onGoToField={goToField}
+            hidePrices
+            categoryOf={(su) => EDITOR_TABS[tabOfUpdate(su)] ?? "Options"}
+            categoryOrder={Object.values(EDITOR_TABS)}
           />
         )}
       </div>
+      </ChangeReview>
       {dialogIds && (
         <SupplierFieldDialog
           productId={id}

@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import DiffView, { toPlain } from "@/components/DiffView";
+import { toPlain } from "@/components/DiffView";
+import ChangeCard, { ChangeBlocks } from "@/components/change-review/ChangeCard";
+import ChangeReview from "@/components/change-review/ChangeReview";
+import { isEditorHidden, kindOf } from "@/components/change-review/helpers";
+import type { ReviewItem } from "@/components/change-review/types";
 import EmptyState from "@/components/EmptyState";
 import MascotLoader from "@/components/MascotLoader";
 import ModalWrapper from "@/components/ModalWrapper";
@@ -93,7 +97,7 @@ export const flashTo = (selector: string, tries = 20) => {
 };
 export const flashField = (su: SupplierUpdateT) =>
   flashTo(`[data-field-key~="${fieldKey(su.entityName, su.entityId, su.field)}"]`);
-export const flashUpdate = (su: SupplierUpdateT) => flashTo(`[data-update-id="${su.id}"]`);
+export const flashUpdate = (su: SupplierUpdateT) => flashTo(`[data-update-id="${su.id}"], [data-change-id="${su.id}"]`);
 
 /** Package that owns an update: the option itself, or the one holding the ticket type. */
 export const optionIdOfUpdate = (su: SupplierUpdateT, content?: ProductContentT) =>
@@ -185,10 +189,27 @@ const MediaMerge = ({ live, supplier, staged, onPick }: {
   );
 };
 
-export const SupplierUpdateCard = ({ su, live, name, staged, onStage, onGoToField, onDone }: {
+const LABELS = { before: "Your text", after: "Supplier text" };
+
+/** The shared view's item for one pending update. Keep mine / Use supplier fold the card; a typed final text stays open. */
+const updateItem = (su: SupplierUpdateT, live: unknown, name: string, staged: Resolution | undefined, category: string, onUndo: () => void): ReviewItem => ({
+  id: su.id,
+  category,
+  label: fieldLabel(su.field),
+  field: su.field,
+  before: live,
+  after: su.supplierValue,
+  kind: kindOf(su.field, live, su.supplierValue),
+  sub: `${entityLabel(su.entityName)}${su.entityName !== "Product" && name ? `: ${name}` : ""}${su.location ? ` - ${su.location}` : ""}`,
+  folded: !!staged && staged.action !== "MERGE",
+  foldedText: staged?.action === "KEEP_MINE" ? "Kept mine" : "Used supplier",
+  onUndo,
+});
+
+/** Buttons and final-text editor of one update card (the host's slot in the shared view). */
+const SupplierActions = ({ su, live, staged, onStage, onGoToField, onDone }: {
   su: SupplierUpdateT;
   live: unknown;
-  name: string;
   staged?: Resolution;
   onStage: (r: Resolution | null) => void;
   /** Go to the field this update changes. */
@@ -239,33 +260,19 @@ export const SupplierUpdateCard = ({ su, live, name, staged, onStage, onGoToFiel
     setFinal("");
     onStage(null);
   };
+  const old = { id: su.id, category: "", label: "", field: su.field, before: su.baselineValue, after: su.supplierValue, kind: kindOf(su.field, su.baselineValue, su.supplierValue) } as ReviewItem;
 
   return (
-    <li data-update-id={su.id} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-semibold text-gray-900">
-          {onGoToField ? (
-            <button type="button" onClick={() => onGoToField(su)} className="hover:underline">
-              {fieldLabel(su.field)}
-            </button>
-          ) : (
-            fieldLabel(su.field)
-          )}
-        </h4>
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-          {entityLabel(su.entityName)}
-          {su.entityName !== "Product" && name ? `: ${name}` : ""}
-        </span>
-        {su.location && <span className="text-xs text-gray-500">{su.location}</span>}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
         {onGoToField && (
-          <button
-            type="button"
-            onClick={() => onGoToField(su)}
-            className="text-xs font-medium text-indigo-600 hover:underline"
-          >
+          <button type="button" onClick={() => onGoToField(su)} className="text-xs font-medium text-indigo-600 hover:underline">
             Go to field
           </button>
         )}
+        <button type="button" onClick={() => setShowOld(!showOld)} className="text-xs font-medium text-indigo-600 hover:underline">
+          {showOld ? "Hide" : "Show"} what the supplier changed
+        </button>
         {staged && (
           <span className="ml-auto flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-medium text-indigo-700">
             {isMedia && staged.action === "MERGE" ? "Will use selection" : CHIP[staged.action]}
@@ -275,38 +282,9 @@ export const SupplierUpdateCard = ({ su, live, name, staged, onStage, onGoToFiel
           </span>
         )}
       </div>
-      {canEdit ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <p className="mb-1 text-xs font-medium text-gray-500">Your text</p>
-            <div className="max-h-64 min-h-[3rem] overflow-auto whitespace-pre-wrap rounded-md border border-gray-200 bg-gray-50 p-2 text-sm text-gray-800">
-              {display(live)}
-            </div>
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-medium text-gray-500">Supplier new text</p>
-            <div className="max-h-64 min-h-[3rem] overflow-auto whitespace-pre-wrap rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-gray-800">
-              {display(su.supplierValue)}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <p className="mb-1 text-xs text-gray-500">Your value, and how it would change with the supplier's new value</p>
-          <DiffView field={su.field} hideLabel oldValue={live} newValue={su.supplierValue} />
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setShowOld(!showOld)}
-        className="text-xs font-medium text-indigo-600 hover:underline"
-      >
-        {showOld ? "Hide" : "Show"} what the supplier changed
-      </button>
       {showOld && (
         <div className="rounded-lg bg-gray-50 p-3">
-          <p className="mb-1 text-xs text-gray-500">Previous supplier text to new supplier text</p>
-          <DiffView field={su.field} hideLabel oldValue={su.baselineValue} newValue={su.supplierValue} />
+          <ChangeBlocks item={old} labels={{ before: "Previous supplier text", after: "New supplier text" }} />
         </div>
       )}
       <div className="flex flex-wrap gap-2 pt-1">
@@ -335,14 +313,31 @@ export const SupplierUpdateCard = ({ su, live, name, staged, onStage, onGoToFiel
             placeholder="Choose Keep mine or Use supplier, or write your own"
             className="w-full rounded-md border border-gray-300 p-2 text-sm font-normal text-gray-900"
           />
-          {empty && (
-            <span className="block text-amber-700">Final text cannot be empty</span>
-          )}
+          {empty && <span className="block text-amber-700">Final text cannot be empty</span>}
         </label>
       )}
-    </li>
+    </div>
   );
 };
+
+/** One update card on its own (the field dialog): same card as the shared view, without progress or sidebar. */
+export const SupplierUpdateCard = ({ su, live, name, staged, onStage, onGoToField, onDone }: {
+  su: SupplierUpdateT;
+  live: unknown;
+  name: string;
+  staged?: Resolution;
+  onStage: (r: Resolution | null) => void;
+  onGoToField?: (su: SupplierUpdateT) => void;
+  onDone?: () => void;
+}) => (
+  <li data-update-id={su.id}>
+    <ChangeCard
+      item={updateItem(su, live, name, staged, "", () => onStage(null))}
+      labels={LABELS}
+      actions={<SupplierActions su={su} live={live} staged={staged} onStage={onStage} onGoToField={onGoToField} onDone={onDone} />}
+    />
+  </li>
+);
 
 /** Dialog with the pending update cards of one field. Closes when every one has a Keep mine or Use supplier choice. */
 export const SupplierFieldDialog = ({ productId, updates, staged, onStage, onClose, onGoToField }: {
@@ -398,14 +393,46 @@ const SupplierUpdatesPanel = ({
   staged = noStaged,
   onStage = () => {},
   onGoToField,
+  categoryOf = (su) => entityLabel(su.entityName),
+  categoryOrder,
+  hidePrices,
 }: {
   productId: string;
   staged?: Staged;
   onStage?: (id: string, r: Resolution | null) => void;
   onGoToField?: (su: SupplierUpdateT) => void;
+  /** Sidebar folder of an update: the form tab that holds its field. */
+  categoryOf?: (su: SupplierUpdateT) => string;
+  categoryOrder?: string[];
+  /** Editor view: sell, nett and markup updates are left out (N2). */
+  hidePrices?: boolean;
 }) => {
   const updates = useSupplierUpdates(productId);
   const content = useProductContent(productId);
+
+  const list = useMemo(
+    () => (updates.data ?? []).filter((su) => !(hidePrices && isEditorHidden(su.field))),
+    [updates.data, hidePrices]
+  );
+  const rows = useMemo(
+    () =>
+      new Map(
+        list.map((su) => {
+          const { entity, name } = locate(content.data, su);
+          return [su.id, { su, live: entity?.[su.field], name }] as const;
+        })
+      ),
+    [list, content.data]
+  );
+  const items = useMemo(
+    () =>
+      list.map((su) => {
+        const r = rows.get(su.id)!;
+        return updateItem(su, r.live, r.name, staged[su.id], categoryOf(su), () => onStage(su.id, null));
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, rows, staged, onStage]
+  );
 
   if (updates.isLoading || content.isLoading)
     return <MascotLoader label="Loading supplier updates..." className="min-h-[30vh]" />;
@@ -417,28 +444,37 @@ const SupplierUpdatesPanel = ({
         </Button>
       </EmptyState>
     );
-  if (!updates.data.length)
+  if (!list.length)
     return (
       <EmptyState title="No supplier updates" description="Your edits are up to date with the supplier." />
     );
 
   return (
-    <ul className="space-y-4">
-      {updates.data.map((su) => {
-        const { entity, name } = locate(content.data, su);
+    <ChangeReview
+      items={items}
+      labels={LABELS}
+      categoryOrder={categoryOrder}
+      isDone={(it) => {
+        const s = staged[it.id];
+        const m = s?.mergedValue;
+        // a Merge with nothing in it is not a resolution
+        return !!s && !(s.action === "MERGE" && (m == null || m === "" || (Array.isArray(m) && !m.length)));
+      }}
+      actions={(it, ctl) => {
+        const r = rows.get(it.id)!;
         return (
-          <SupplierUpdateCard
-            key={`${su.id}:${JSON.stringify(su.supplierValue ?? null)}`}
-            su={su}
-            live={entity?.[su.field]}
-            name={name}
-            staged={staged[su.id]}
-            onStage={(r) => onStage(su.id, r)}
+          <SupplierActions
+            key={`${r.su.id}:${JSON.stringify(r.su.supplierValue ?? null)}`}
+            su={r.su}
+            live={r.live}
+            staged={staged[r.su.id]}
+            onStage={(res) => onStage(r.su.id, res)}
             onGoToField={onGoToField}
+            onDone={() => ctl.advance(r.su.id)}
           />
         );
-      })}
-    </ul>
+      }}
+    />
   );
 };
 

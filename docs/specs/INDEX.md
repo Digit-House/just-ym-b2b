@@ -1,5 +1,7 @@
 # Specs Index
 
-| Feature Slug | Summary (1 line) | Spec Path | Last Updated |
-|---|---|---|---|
-| session-management | Settings list of active sessions with per-device and sign-out-others revoke; sidebar Log Out revokes the server session. | docs/specs/session-management.md | 2026-10-24 |
+| Spec | Summary (≤15 words) | Updated |
+|---|---|---|
+| session-management.md | Settings list of active sessions; per-device and sign-out-others revoke; Log Out revokes server session. | 2026-10-24 |
+| change-review-view.md | Shared before/after view, collapsed changes sidebar and progress bar on all ticket diff pages | 2026-12-09 |
+| change-review-view-build.md | Build facts for the change review view: components, compare, sidebar, navigation and scroll spy. | 2026-12-09 |

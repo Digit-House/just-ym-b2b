@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { format, formatDistanceToNow } from "date-fns";
-import { ChevronDown, ChevronRight, ExternalLink, GitCompare, RefreshCw } from "lucide-react";
-import DiffView from "@/components/DiffView";
+import { ExternalLink, GitCompare, RefreshCw } from "lucide-react";
 import AuditSaveDiffModal from "@/components/AuditSaveDiffModal";
-import { entityLabel } from "@/util/contentLabels";
-import { AuditChangeT, AuditSaveT } from "@/types/contentEditor.type";
+import { AuditSaveT } from "@/types/contentEditor.type";
 
 type Props = {
   saves: AuditSaveT[];
@@ -22,50 +20,7 @@ const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("") || "?";
 
-const label = (c: AuditChangeT) => c.entityLabel || entityLabel(c.entityName);
-
-/** Changes grouped by entity label, in first-seen order. */
-const groupChanges = (changes: AuditChangeT[]) => {
-  const groups = new Map<string, AuditChangeT[]>();
-  for (const c of changes) groups.set(label(c), [...(groups.get(label(c)) ?? []), c]);
-  return [...groups];
-};
-
-const ChangeList = ({ changes }: { changes: AuditChangeT[] }) => (
-  <div className="space-y-4 border-t border-gray-100 pt-3">
-    {groupChanges(changes).map(([name, items]) => (
-      <div key={name} className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-gray-100 px-3 py-2">
-          {entityLabel(items[0].entityName) !== name && (
-            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
-              {entityLabel(items[0].entityName)}
-            </span>
-          )}
-          <p className="text-sm font-semibold text-gray-900">{name}</p>
-        </div>
-        {items.map((c) => {
-          const oldV = c.oldValues ?? {};
-          const newV = c.newValues ?? {};
-          const fields = [...new Set([...Object.keys(newV), ...Object.keys(oldV)])].filter((f) => f !== "currency");
-          const currency = (newV.currency ?? oldV.currency) as string | undefined;
-          return (
-            <div key={c.id} className="space-y-4">
-              {fields.length === 0 && <p className="text-sm text-gray-400">No field details.</p>}
-              {fields.map((f) => (
-                <DiffView key={f} className="border-l-2 border-indigo-200 pl-3" field={f} oldValue={oldV[f]} newValue={newV[f]} currency={currency} />
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    ))}
-  </div>
-);
-
-const SaveEntry = ({ save, showTicketLink }: { save: AuditSaveT; showTicketLink?: boolean }) => {
-  const [open, setOpen] = useState(false);
-  const [diff, setDiff] = useState(false);
-  const navigate = useNavigate();
+const SaveEntry = ({ save, showTicketLink, onReview }: { save: AuditSaveT; showTicketLink?: boolean; onReview: () => void }) => {
   const isSync = save.source === "SYNC";
   const who = isSync ? "Supplier sync" : save.user?.name || save.user?.email || "Unknown user";
   const created = new Date(save.createdAt);
@@ -103,45 +58,33 @@ const SaveEntry = ({ save, showTicketLink }: { save: AuditSaveT; showTicketLink?
             </Link>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="inline-flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900"
-          >
-            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {n} {n === 1 ? "change" : "changes"}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              save.productId
-                ? navigate(`/admin-tickets/edit/${save.productId}/save/${save.saveId}`, { state: { save } })
-                : setDiff(true)
-            }
-            className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <GitCompare size={12} /> Show in diff
-          </button>
-        </div>
-        {open && <ChangeList changes={save.changes} />}
+        <button
+          type="button"
+          onClick={onReview}
+          className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        >
+          <GitCompare size={12} /> Review {n} {n === 1 ? "change" : "changes"}
+        </button>
       </div>
-      {diff && <AuditSaveDiffModal save={save} onClose={() => setDiff(false)} />}
     </li>
   );
 };
 
-const AuditTimeline = ({ saves, showTicketLink, truncated }: Props) => (
-  <div className="space-y-3">
-    {truncated && (
-      <p className="text-sm text-gray-500">Showing the newest saves only. Narrow the filters to see older saves.</p>
-    )}
-    <ol className="space-y-3">
-      {saves.map((s) => (
-        <SaveEntry key={s.saveId} save={s} showTicketLink={showTicketLink} />
-      ))}
-    </ol>
-  </div>
-);
+const AuditTimeline = ({ saves, showTicketLink, truncated }: Props) => {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <div className="space-y-3">
+      {truncated && (
+        <p className="text-sm text-gray-500">Showing the newest saves only. Narrow the filters to see older saves.</p>
+      )}
+      <ol className="space-y-3">
+        {saves.map((s, i) => (
+          <SaveEntry key={s.saveId} save={s} showTicketLink={showTicketLink} onReview={() => setOpen(i)} />
+        ))}
+      </ol>
+      {open !== null && <AuditSaveDiffModal saves={saves} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+    </div>
+  );
+};
 
 export default AuditTimeline;

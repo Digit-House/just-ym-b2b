@@ -247,16 +247,6 @@ const BookingCard = ({ data, cardCheck }: Props) => {
             {user?.type === "OWNER" && (
               <div className="mt-1 flex flex-col items-start gap-1">
                 <CardVerificationChip cv={cv} />
-                {canCardCheck && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={cardCheck!.onSend}
-                  >
-                    {cv ? "Resend card check" : "Send card check"}
-                  </Button>
-                )}
               </div>
             )}
             <div className="text-xs text-slate-500 mt-0.5">
