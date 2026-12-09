@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { diffWords } from "diff";
 import { fieldLabel, isPriceField } from "@/util/contentLabels";
 import { preFixImg } from "@/util/initData";
@@ -25,21 +25,21 @@ export const toPlain = (value: string) => {
   return text.replace(/\n{3,}/g, "\n\n").trim();
 };
 
-const isEmpty = (v: unknown) =>
+export const isEmpty = (v: unknown) =>
   v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 
-const itemText = (v: unknown) =>
+export const itemText = (v: unknown) =>
   typeof v === "string" ? toPlain(v) : typeof v === "object" ? JSON.stringify(v) : String(v);
 
-const mediaPath = (v: unknown) =>
+export const mediaPath = (v: unknown) =>
   typeof v === "string" ? v : ((v as { path?: string })?.path ?? "");
 
-const formatPrice = (v: unknown, currency?: string) =>
+export const formatPrice = (v: unknown, currency?: string) =>
   isEmpty(v) || Number.isNaN(Number(v))
     ? "None"
     : `${currency ? `${currency} ` : ""}${Number(v).toFixed(2)}`;
 
-const formatPlain = (v: unknown, field: string): string => {
+export const formatPlain = (v: unknown, field: string): string => {
   if (isEmpty(v)) return "";
   if (typeof v === "boolean") return v ? "Yes" : "No";
   if (typeof v === "number") return v.toLocaleString("en-US", { maximumFractionDigits: 6 });
@@ -48,24 +48,34 @@ const formatPlain = (v: unknown, field: string): string => {
   return typeof v === "string" ? toPlain(v) : JSON.stringify(v, null, 2);
 };
 
-const Thumb = ({ path, caption }: { path: string; caption?: string }) => (
-  <figure className="flex flex-col items-center gap-1">
-    {path ? (
-      <img
-        src={preFixImg(path)}
-        alt={caption ?? "Image"}
-        className="h-20 w-28 rounded-md border border-gray-200 object-cover"
-      />
-    ) : (
-      <div className="flex h-20 w-28 items-center justify-center rounded-md border border-dashed border-gray-300 text-xs text-gray-400">
-        None
-      </div>
-    )}
-    {caption && <figcaption className="text-xs text-gray-500">{caption}</figcaption>}
-  </figure>
-);
+export const Thumb = ({ path, caption }: { path: string; caption?: string }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [path]);
+  return (
+    <figure className="flex flex-col items-center gap-1">
+      {path && !failed ? (
+        <img
+          src={preFixImg(path)}
+          alt={caption ?? "Image"}
+          onError={() => setFailed(true)}
+          className="h-20 w-28 rounded-md border border-gray-200 object-cover"
+        />
+      ) : path ? (
+        <div className="flex h-20 w-28 flex-col items-center justify-center gap-0.5 rounded-md border border-gray-300 bg-gray-200 px-1 text-center text-xs text-gray-600">
+          <span>Image not available</span>
+          <span className="w-full truncate" title={path}>{path.split("/").pop()}</span>
+        </div>
+      ) : (
+        <div className="flex h-20 w-28 items-center justify-center rounded-md border border-dashed border-gray-300 text-xs text-gray-400">
+          None
+        </div>
+      )}
+      {caption && <figcaption className="text-xs text-gray-500">{caption}</figcaption>}
+    </figure>
+  );
+};
 
-const Collapsible = ({ long, children }: { long: boolean; children: React.ReactNode }) => {
+export const Collapsible = ({ long, children }: { long: boolean; children: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
   return (
     <div>

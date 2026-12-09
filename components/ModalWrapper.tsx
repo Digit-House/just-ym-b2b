@@ -10,6 +10,8 @@ type Props = {
   onClose: () => void;
   footer?: React.ReactNode;
   width?: "sm" | "md" | "lg" | "xl";
+  /** A click on the dark backdrop closes the modal. */
+  closeOnBackdrop?: boolean;
 };
 
 export default function ModalWrapper({
@@ -18,6 +20,7 @@ export default function ModalWrapper({
   onClose,
   footer,
   width = "md",
+  closeOnBackdrop,
 }: Props) {
   const modalWidth =
     width === "sm"
@@ -29,7 +32,10 @@ export default function ModalWrapper({
       : "max-w-xl";
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center px-4"
+      onMouseDown={closeOnBackdrop ? (e) => e.target === e.currentTarget && onClose() : undefined}
+    >
       <div
         className={`bg-white w-full ${modalWidth} rounded-2xl shadow-xl overflow-hidden animate-fadeIn`}
       >
@@ -45,7 +51,7 @@ export default function ModalWrapper({
         </div>
 
         {/* BODY */}
-        <div className="px-6 py-5 max-h-[70vh] overflow-y-auto">{children}</div>
+        <div data-review-scroll className="px-6 py-5 max-h-[70vh] overflow-y-auto">{children}</div>
 
         {/* FOOTER */}
         {footer && (

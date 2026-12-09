@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useContext, useState } from "react";
+import { ReactNode, createContext, useContext, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AttentionItem, UnsavedChip, supplierItems } from "@/components/ticket-fields/AttentionBadge";
@@ -17,8 +17,10 @@ import SupplierUpdatesPanel, {
   useProductContent,
   useSupplierUpdates,
 } from "@/pages/content/_components/SupplierUpdatesPanel";
+import ChangeReview from "@/components/change-review/ChangeReview";
+import { NO_VALUE, OWNER_TABS, h1Items } from "@/components/change-review/h1Items";
 import { setAlwaysReviewFields } from "@/graphql/contentEditorReview";
-import { AuditChangeT, AuditSaveT, ProductContentT, SupplierUpdateT } from "@/types/contentEditor.type";
+import { ProductContentT, SupplierUpdateT } from "@/types/contentEditor.type";
 import { getErrMsg } from "@/util/initData";
 
 const DIFF_KEY = "contentDiffView"; // same key as the editor form: one toggle per browser (D10)
@@ -94,6 +96,9 @@ type Value = {
   focus: { optionId: string; n: number } | null;
   openUpdates: (updates: SupplierUpdateT[]) => void;
   goTo: (su: SupplierUpdateT) => void;
+  setTab: (id: string) => void;
+  /** Open this package card. */
+  focusOption: (optionId: string) => void;
   diff: boolean;
   setDiff: (on: boolean) => void;
   always: { isPending: boolean; mutate: (v: { entityName: string; entityId: string; fields: string[] }) => void };
@@ -143,6 +148,8 @@ const LiveProvider = ({ productId, setTab, staged = {}, onStage = () => {}, item
     items,
     focus,
     goTo,
+    setTab,
+    focusOption: (optionId) => setFocus({ optionId, n: Date.now() }),
     openUpdates: (us) => setDialogIds(us.map((u) => u.id)),
     onShowPending: (su) => {
       setTab("supplier-updates");
@@ -176,90 +183,8 @@ type ProviderProps = {
   children: ReactNode;
 };
 
-/** An outer SaveDiffProvider wins: the form then reads the saved version, not the live review queries. */
 export const OwnerReviewProvider = (props: ProviderProps) =>
   useContext(Ctx) ? <>{props.children}</> : <LiveProvider {...props} />;
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/** Review meta of one entity as saved: edited = keys this save changed, baseline = old values. */
-const metaOf = (changes: AuditChangeT[]) => {
-  const o = Object.assign({}, ...changes.map((c) => c.oldValues ?? {}));
-  const n = Object.assign({}, ...changes.map((c) => c.newValues ?? {}));
-  const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])];
-  return { editedFields: keys.filter((k) => !same(o[k], n[k])), alwaysReviewFields: [] as string[], supplierBaseline: o };
-};
-
-/**
- * Feeds the ticket form one saved version (D-r3): diff always on, edited = fields this save changed,
- * baseline = old values, locked. `ticket` lists the entities so unchanged ones read "Not changed".
- */
-export const SaveDiffProvider = ({
-  ticket,
-  save,
-  children,
-}: {
-  ticket: any;
-  save: AuditSaveT;
-  children: ReactNode;
-}) => {
-  const of = (name: string, id?: string | null) =>
-    metaOf(save.changes.filter((c) => c.entityName === name && (name === "Product" || c.entityId === id)));
-  const content = {
-    id: ticket.id,
-    name: ticket.name,
-    media: [],
-    pendingSupplierUpdates: 0,
-    ...of("Product"),
-    productOptions: (ticket.productOptions ?? []).map((o: any) => ({
-      id: o.id,
-      name: o.name,
-      pendingSupplierUpdates: 0,
-      ...of("ProductOption", o.id),
-      ticketTypes: (o.ticketType ?? []).map((t: any) => ({
-        id: t.id,
-        name: t.name,
-        pendingSupplierUpdates: 0,
-        ...of("TicketType", t.id),
-      })),
-    })),
-  } as ProductContentT;
-  // Each field this save changed, on its tab and package card (indigo dot + count).
-  const optionOfTicketType = (id: string) =>
-    (ticket.productOptions ?? []).find((o: any) => (o.ticketType ?? []).some((t: any) => t.id === id))?.id;
-  const items = save.changes.flatMap((c) => {
-    const o = c.oldValues ?? {};
-    const n = c.newValues ?? {};
-    const optionId =
-      c.entityName === "Product" ? undefined : c.entityName === "ProductOption" ? c.entityId : optionOfTicketType(c.entityId ?? "");
-    return [...new Set([...Object.keys(o), ...Object.keys(n)])]
-      .filter((k) => !same(o[k], n[k]))
-      .map((k): AttentionItem => ({
-        kind: "saved",
-        tab: ownerTabOfField(c.entityName, k),
-        optionId,
-        entityName: c.entityName,
-        entityId: c.entityId ?? "",
-        field: k,
-        label: fieldLabel(k),
-      }));
-  });
-  const value: Value = {
-    content,
-    updates: [],
-    staged: {},
-    items,
-    focus: null,
-    goTo: () => {},
-    openUpdates: () => {},
-    diff: true,
-    setDiff: () => {},
-    always: { isPending: false, mutate: () => {} },
-    onShowPending: () => {},
-    locked: true,
-  };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-};
 
 export const DiffToggle = () => {
   const v = useContext(Ctx);
@@ -269,6 +194,49 @@ export const DiffToggle = () => {
       <Switch checked={v.diff} onCheckedChange={v.setDiff} aria-label="Diff view" />
       Diff view
     </label>
+  );
+};
+
+/**
+ * Compare-with-supplier on the owner form (H1): when the diff view is on, wraps the form tabs with the progress bar and
+ * changes sidebar. `values` are the live form values; `active` is false on the History and Supplier updates tabs.
+ */
+export const OwnerChangeReview = ({ values, active, children }: { values: any; active: boolean; children: ReactNode }) => {
+  const v = useContext(Ctx);
+  const productId = v?.content?.id;
+  const items = useMemo(
+    () =>
+      v?.content && v.diff && !v.locked && active
+        ? h1Items({
+            content: v.content,
+            tabNames: OWNER_TABS,
+            tabOf: ownerTabOfField,
+            current: (entity, id, f) => {
+              const o = entity === "Product" ? values : (values?.productOptions ?? []).find((x: any) => x?.id === id);
+              const t =
+                entity === "TicketType"
+                  ? (values?.productOptions ?? []).flatMap((x: any) => x?.ticketTypes ?? []).find((x: any) => x?.ticketTypeId === id)
+                  : o;
+              return t && f in t ? t[f] : NO_VALUE;
+            },
+          })
+        : [],
+    [v?.content, v?.diff, v?.locked, active, values]
+  );
+  if (!v || !productId || !v.diff || v.locked || !active) return <>{children}</>;
+  return (
+    <ChangeReview
+      items={items}
+      labels={{ before: "Supplier original", after: "Current" }}
+      storageKey={`changeReview:owner-form:${productId}`}
+      categoryOrder={Object.values(OWNER_TABS)}
+      onNavigate={(it) => {
+        if (it.nav?.tab) v.setTab(it.nav.tab);
+        if (it.nav?.optionId) v.focusOption(it.nav.optionId);
+      }}
+    >
+      {children}
+    </ChangeReview>
   );
 };
 
@@ -390,5 +358,12 @@ export const OwnerTicketTypeBox = ({
 
 /** The Supplier updates tab, wired so each row can go to its field. */
 export const OwnerUpdatesPanel = ({ productId, staged, onStage }: { productId: string; staged?: Staged; onStage?: (id: string, r: Resolution | null) => void }) => (
-  <SupplierUpdatesPanel productId={productId} staged={staged} onStage={onStage} onGoToField={useContext(Ctx)?.goTo} />
+  <SupplierUpdatesPanel
+    productId={productId}
+    staged={staged}
+    onStage={onStage}
+    onGoToField={useContext(Ctx)?.goTo}
+    categoryOf={(su) => OWNER_TABS[ownerTabOf(su)] ?? ownerTabOf(su)}
+    categoryOrder={Object.values(OWNER_TABS)}
+  />
 );

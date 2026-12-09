@@ -20,10 +20,12 @@ import { getSignedUrlAndImageDataUpload } from "@/util";
 import { ImageUploadRef } from "@/components/ImageUpload";
 import RelatedTicketTab from "./RelatedTicketTab";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
-import { OwnerReviewProvider, OwnerFieldBox, OwnerUpdatesPanel, DiffToggle, ownerAttention, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
+import { OwnerReviewProvider, OwnerChangeReview, OwnerFieldBox, OwnerUpdatesPanel, DiffToggle, ownerAttention, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AuditLogList from "@/components/AuditLogList";
+import ImageChangeCards from "@/components/change-review/ImageChangeCards";
 import SupplierUpdatesPanel, {
   Resolution,
+  fieldKey,
   Staged,
   useProductContent,
   useSupplierUpdates,
@@ -170,7 +172,7 @@ const TicketEditForm: React.FC<Props> = ({
     trigger,
   } = form;
 
-  const [currentTab, setCurrentTab] = useState("basic-info");
+  const [currentTab, setCurrentTab] = useState(() => (new URLSearchParams(window.location.search).get("tab") === "history" ? "history" : "basic-info"));
 
   const mediaItemRefs = useRef<Map<number, ImageUploadRef>>(new Map());
   const mainImageRef = useRef<ImageUploadRef>(null);
@@ -574,6 +576,7 @@ const TicketEditForm: React.FC<Props> = ({
         )}
       </div>
 
+      <OwnerChangeReview values={watch()} active={!isExtraTab}>
       <fieldset disabled={locked} className="min-w-0">
       <div className="p-6 border rounded-xl min-h-125 bg-white shadow-sm relative">
         {/* Error indicator for current tab */}
@@ -620,6 +623,7 @@ const TicketEditForm: React.FC<Props> = ({
 
         <div style={{ display: currentTab === "media" ? "block" : "none" }}>
           <OwnerFieldBox entityId={initialValues?.id ?? ""} fields={["media", "image"]}>
+            <ImageChangeCards ids={["image", "media"].map((f) => fieldKey("Product", initialValues?.id ?? "", f))} />
             <MediaTab
               errors={errors}
               watch={watch}
@@ -683,6 +687,7 @@ const TicketEditForm: React.FC<Props> = ({
         )}
       </div>
       </fieldset>
+      </OwnerChangeReview>
 
       <div
         className="flex justify-between pt-4 border-t border-gray-200"

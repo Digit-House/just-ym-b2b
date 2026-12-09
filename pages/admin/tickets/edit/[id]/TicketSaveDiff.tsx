@@ -7,39 +7,9 @@ import { getAuditSaves } from "@/graphql/contentEditor";
 import PageContainer from "@/components/PageContainer";
 import MascotLoader from "@/components/MascotLoader";
 import EmptyState from "@/components/EmptyState";
-import { OtherChanges } from "@/components/AuditSaveDiffModal";
-import { SaveDiffProvider } from "@/components/OwnerReviewContext";
-import TicketEditForm from "@/pages/admin/tickets/_components/TicketEditForm";
-import { AuditChangeT, AuditSaveT } from "@/types/contentEditor.type";
-import { ProductInfoT } from "@/types/product.type";
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-const changedCount = (c: AuditChangeT) => {
-  const o = c.oldValues ?? {};
-  const n = c.newValues ?? {};
-  return [...new Set([...Object.keys(o), ...Object.keys(n)])].filter((k) => !same(o[k], n[k])).length;
-};
-
-/** The live ticket with this save's new values laid over it, matched by entity id. */
-const overlay = (ticket: any, save: AuditSaveT) => {
-  const of = (name: string, id?: string | null) =>
-    Object.assign(
-      {},
-      ...save.changes
-        .filter((c) => c.entityName === name && (name === "Product" || c.entityId === id))
-        .map((c) => c.newValues ?? {})
-    );
-  return {
-    ...ticket,
-    ...of("Product"),
-    productOptions: (ticket.productOptions ?? []).map((o: any) => ({
-      ...o,
-      ...of("ProductOption", o.id),
-      ticketType: (o.ticketType ?? []).map((t: any) => ({ ...t, ...of("TicketType", t.id) })),
-    })),
-  };
-};
+import SaveReview from "@/components/change-review/SaveReview";
+import { saveItems } from "@/components/change-review/saveItems";
+import { AuditSaveT } from "@/types/contentEditor.type";
 
 const Notice = ({ children }: { children: React.ReactNode }) => (
   <EmptyState className="min-h-[40vh]" title="Saved version" description="">
@@ -47,7 +17,7 @@ const Notice = ({ children }: { children: React.ReactNode }) => (
   </EmptyState>
 );
 
-/** Owner only: the ticket edit form, locked, showing what one save changed. */
+/** Owner only: what one save changed, in the shared change review. Read-only. */
 const TicketSaveDiff = () => {
   const { id, saveId } = useParams<{ id: string; saveId: string }>();
   const navigate = useNavigate();
@@ -91,7 +61,7 @@ const TicketSaveDiff = () => {
     );
 
   const who = save.source === "SYNC" ? "Supplier sync" : save.user?.name || save.user?.email || "Unknown user";
-  const n = save.changes.reduce((sum, c) => sum + changedCount(c), 0);
+  const n = saveItems(save).length;
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/audit-log"));
 
   return (
@@ -99,6 +69,9 @@ const TicketSaveDiff = () => {
       <button type="button" onClick={back} className="mb-4 inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900">
         <ArrowLeft size={14} /> Back
       </button>
+      <Link to={`/admin-tickets/edit/${id}?tab=history`} className="mb-4 ml-4 text-sm text-indigo-600 underline">
+        History
+      </Link>
       <header className="mb-6 space-y-1">
         <h1 className="text-xl font-semibold text-gray-900">{ticket.data.name}</h1>
         <p className="text-sm text-gray-600">
@@ -110,19 +83,7 @@ const TicketSaveDiff = () => {
           {n} {n === 1 ? "field" : "fields"} changed
         </p>
       </header>
-      <SaveDiffProvider ticket={ticket.data} save={save}>
-        <div className="rounded-lg border border-gray-100 bg-white p-6 shadow-sm">
-          <TicketEditForm
-            mode="edit"
-            initialValues={overlay(ticket.data, save) as ProductInfoT}
-            onSubmit={() => {}}
-            onCancel={() => {}}
-          />
-        </div>
-      </SaveDiffProvider>
-      <div className="mt-6">
-        <OtherChanges save={save} />
-      </div>
+      <SaveReview save={save} />
     </PageContainer>
   );
 };
