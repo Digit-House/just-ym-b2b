@@ -1,6 +1,7 @@
 import { diffWords } from "diff";
 import { isPriceField } from "@/util/contentLabels";
 import { formatPlain, formatPrice, isEmpty, itemText, mediaPath, toPlain } from "@/components/DiffView";
+import { textSummary } from "./textDiff";
 import type { ReviewItem, ReviewKind } from "./types";
 
 /** Empty values (null, undefined, "", {}, []) become null and text loses markup and extra spaces, so display-only differences compare equal. */
@@ -42,8 +43,6 @@ export const kindOf = (field: string, before: unknown, after: unknown): ReviewKi
 export const isEditorHidden = (field: string) => /sell|nett|markup/i.test(field);
 
 export const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : isEmpty(v) ? [] : [v]);
-
-const sentences = (v: unknown) => toPlain(formatPlain(v, "")).match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
 
 /** Items only in `a` (removed) and only in `b` (added), plus how many of them pair up as "changed". */
 export const tally = (a: string[], b: string[]) => {
@@ -92,15 +91,7 @@ export const summarize = (it: ReviewItem): string => {
     default: {
       if (isEmpty(b)) return "Added";
       if (isEmpty(a)) return "Removed";
-      const sb = sentences(b);
-      const sa = sentences(a);
-      if (sb.length <= 1 && sa.length <= 1) return "Text changed";
-      const t = tally(sb, sa);
-      return (
-        [t.changed && n(t.changed, "sentence") + " changed", t.onlyAdded && n(t.onlyAdded, "sentence") + " added", t.onlyRemoved && n(t.onlyRemoved, "sentence") + " removed"]
-          .filter(Boolean)
-          .join(", ") || "Text changed"
-      );
+      return textSummary(formatPlain(b, it.field ?? ""), formatPlain(a, it.field ?? ""));
     }
   }
 };

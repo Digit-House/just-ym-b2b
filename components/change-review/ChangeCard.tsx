@@ -1,101 +1,30 @@
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
 import { diffWords } from "diff";
 import { Check } from "lucide-react";
 import { fieldLabel } from "@/util/contentLabels";
 import { Collapsible, Thumb, formatPlain, formatPrice, itemText, mediaPath } from "@/components/DiffView";
 import { asList, summarize, tally } from "./helpers";
 import { useChangeReview } from "./context";
+import SentenceDiff from "./SentenceDiff";
+import { isRichText } from "./textDiff";
 import type { ReviewItem, ReviewLabels } from "./types";
 
 const DEL = "rounded bg-red-100 px-0.5 text-red-700 line-through";
 const ADD = "rounded bg-green-100 px-0.5 font-bold text-green-800";
 const Empty = () => <span className="text-gray-500">Empty</span>;
 
-type Span = { text: string; cls?: string };
-type Unit = { spans: Span[]; changed: boolean };
-
-/** One side of a word diff cut into lines and sentences; a unit is changed when it holds an added or removed word. */
-const unitsOf = (parts: ReturnType<typeof diffWords>, skip: "added" | "removed", cls: string): Unit[] => {
-  const units: Unit[] = [];
-  let cur: Unit = { spans: [], changed: false };
-  for (const p of parts) {
-    if (p[skip]) continue;
-    const mark = p.added || p.removed;
-    for (const piece of p.value.match(/[^\n.!?။]+[.!?။]*\s*|\n+|[.!?။]+\s*/g) ?? []) {
-      cur.spans.push({ text: piece, cls: mark ? cls : undefined });
-      if (mark) cur.changed = true;
-      if (/[.!?။]\s*$|\n\s*$/.test(piece)) {
-        units.push(cur);
-        cur = { spans: [], changed: false };
-      }
-    }
-  }
-  if (cur.spans.length) units.push(cur);
-  return units;
-};
-
-const renderUnit = (u: Unit, k: number) => (
-  <span key={k}>
-    {u.spans.map((sp, i) => (
-      <span key={i} className={sp.cls}>{sp.text}</span>
-    ))}
-  </span>
-);
-
-/** Long text: changed lines plus one unchanged neighbour stay visible; the rest folds into "... N unchanged lines" (click to expand). */
-const LongSide = ({ units }: { units: Unit[] }) => {
-  const [full, setFull] = useState(false);
-  const [openGaps, setOpenGaps] = useState<number[]>([]);
-  const show = units.map((u, i) => u.changed || units[i - 1]?.changed || units[i + 1]?.changed);
-  const out: ReactNode[] = [];
-  for (let i = 0; i < units.length; ) {
-    if (full || show[i] || openGaps.includes(i)) {
-      out.push(renderUnit(units[i], i));
-      i++;
-      continue;
-    }
-    let j = i;
-    while (j < units.length && !show[j] && !full) j++;
-    const start = i;
-    out.push(
-      <button
-        key={`g${start}`}
-        type="button"
-        onClick={() => setOpenGaps([...openGaps, ...Array.from({ length: j - start }, (_, n) => start + n)])}
-        className="my-1 block rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-200"
-      >
-        … {j - start} unchanged {j - start === 1 ? "line" : "lines"}
-      </button>
-    );
-    i = j;
-  }
-  return (
-    <div>
-      <p className="whitespace-pre-wrap break-words leading-relaxed">{out}</p>
-      {units.some((u, i) => !(u.changed || show[i])) && (
-        <button type="button" onClick={() => setFull(!full)} className="mt-1 text-xs font-medium text-indigo-600 hover:underline">
-          {full ? "Show changes only" : "Show full text"}
-        </button>
-      )}
-    </div>
-  );
-};
-
+/** Short single-line values: inline word diff. Longer text goes through SentenceDiff (see ChangeBlocks). */
 const TextBlocks = ({ it }: { it: ReviewItem }) => {
   const f = it.field ?? "";
-  const b = formatPlain(it.before, f);
-  const a = formatPlain(it.after, f);
-  const parts = diffWords(b, a);
-  const long = b.length + a.length > 280;
-  const side = (skip: "added" | "removed", cls: string) => {
-    if (!parts.some((p) => !p[skip])) return <Empty />;
-    if (long) return <LongSide units={unitsOf(parts, skip, cls)} />;
-    return (
+  const parts = diffWords(formatPlain(it.before, f), formatPlain(it.after, f));
+  const side = (skip: "added" | "removed", cls: string) =>
+    parts.some((p) => !p[skip]) ? (
       <p className="whitespace-pre-wrap break-words leading-relaxed">
         {parts.map((p, i) => (p[skip] ? null : <span key={i} className={p.added || p.removed ? cls : undefined}>{p.value}</span>))}
       </p>
+    ) : (
+      <Empty />
     );
-  };
   return [side("added", DEL), side("removed", ADD)];
 };
 
@@ -171,7 +100,19 @@ const BODY = { text: TextBlocks, longtext: TextBlocks, list: ListBlocks, image: 
 
 /** The two labelled blocks side by side (stacked under 760px). `afterNode` replaces the After block, e.g. an editable control. */
 export const ChangeBlocks = ({ item, labels, afterNode, unchanged, stack }: { item: ReviewItem; labels: ReviewLabels; afterNode?: ReactNode; unchanged?: boolean; stack?: boolean }) => {
-  const [before, after] = unchanged ? [null, null] : (BODY[item.kind]({ it: item }) as ReactNode[]);
+  const plain = (v: unknown) => formatPlain(v, item.field ?? "");
+  const rich = !unchanged && (item.kind === "text" || item.kind === "longtext") && isRichText(plain(item.before), plain(item.after));
+  if (rich && !afterNode)
+    // read-only (saved versions, supplier updates): one unified list, no second column
+    return (
+      <div className="min-w-0">
+        <p className="mb-1 text-xs font-medium text-gray-600">{labels.before} → {labels.after}</p>
+        <div className="rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">
+          <SentenceDiff before={item.before} after={item.after} />
+        </div>
+      </div>
+    );
+  const [before, after] = unchanged ? [null, null] : rich ? [<SentenceDiff key="s" before={item.before} after={item.after} />, null] : (BODY[item.kind]({ it: item }) as ReactNode[]);
   return (
     // Unchanged: no Before column. The Before slot stays a (null) child so the After block never moves in the tree.
     <div className={`grid items-start gap-3 ${unchanged || stack ? "" : "min-[760px]:grid-cols-2"}`}>
