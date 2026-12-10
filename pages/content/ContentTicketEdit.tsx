@@ -28,6 +28,7 @@ import { getSignedUrlAndImageDataUpload } from "@/util";
 import { getErrMsg } from "@/util/initData";
 import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { sameRichText } from "@/lib/richText";
+import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { ContentMediaT, ContentOptionT, ProductContentT, ReviewMetaT, SupplierUpdateT } from "@/types/contentEditor.type";
 import AddRelated from "@/pages/admin/tickets/_components/AddRelated";
 import { searchRelatedProducts } from "@/graphql/contentEditorReview";
@@ -79,6 +80,14 @@ const activeFirst = <T extends { deletedAt?: string | null }>(xs: T[]) => [
   ...xs.filter((x) => !x.deletedAt),
   ...xs.filter((x) => x.deletedAt),
 ];
+
+// Active options in redeem order, deleted ones last; the index is the position in activeFirst (Package N label).
+const optionsInOrder = (xs: ContentOptionT[]) => {
+  const list = activeFirst(xs);
+  const n = list.filter((x) => !x.deletedAt).length;
+  const idx = [...redeemOrder(list.slice(0, n)), ...Array.from({ length: list.length - n }, (_, j) => n + j)];
+  return idx.map((i) => [list[i], i] as const);
+};
 
 const DeletedBadge = ({ at }: { at: string }) => (
   <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
@@ -392,6 +401,7 @@ const ContentTicketEdit = () => {
         name={o.name}
         published={o.isPublished}
         ticketTypeCount={types.length}
+        redeemInfo={redeemInfo(o)}
         open={isOpen}
         onToggle={() =>
           setOpenOpts((prev) => {
@@ -496,7 +506,7 @@ const ContentTicketEdit = () => {
 
   return (
     <PageContainer>
-      <BackBtn route="/content-tickets" title="Back to Tickets" />
+      <BackBtn route="/content-tickets" title="Back to Tickets" popHistory />
 
       <div className="mb-4 space-y-4 rounded-xl border bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -659,7 +669,7 @@ const ContentTicketEdit = () => {
               onExpandAll={() => setOpenOpts(new Set(data.productOptions.map((o) => o.id)))}
               onCollapseAll={() => setOpenOpts(new Set())}
             />
-            {activeFirst(data.productOptions).map((o, i) => renderOption(o, i))}
+            {optionsInOrder(data.productOptions).map(([o, i]) => renderOption(o, i))}
           </div>
         )}
         {tab === "updates" && (

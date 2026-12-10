@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import SortSelect, { SortOption } from "@/components/SortSelect";
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/select";
 import { useCategories } from "@/hooks/useCategories";
 import { useCountries } from "@/hooks/useCountries";
-import { useReviewCount } from "@/hooks/useReviewCount";
 import { ContentReviewStatus } from "@/types/contentEditor.type";
 import PageContainer from "@/components/PageContainer";
 import PageHeader from "@/components/PageHeader";
@@ -41,14 +40,20 @@ const ContentTickets = () => {
   const [countryId, setCountryId] = useState("");
   const [published, setPublished] = useState("ALL");
   const [sort, setSort] = useState("alphabet");
-  const [searchParams] = useSearchParams();
-  const locationKey = useLocation().key; // changes on every sidebar click, so the same badge re-applies its filter
+  const [searchParams, setSearchParams] = useSearchParams();
   const reviewParam = searchParams.get("review");
-  const [reviewStatus, setReviewStatus] = useState(reviewParam ?? "ALL");
-  // Sidebar badges link here with ?review=<status>, also while already on this page.
-  useEffect(() => {
-    if (reviewParam) setReviewStatus(reviewParam);
-  }, [reviewParam, locationKey]);
+  // The URL is the source of truth (sidebar badges link here with ?review=<status>), so browser back restores the filter.
+  const reviewStatus = reviewParam ?? "ALL";
+  const setReviewStatus = (v: string) =>
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (v === "ALL") n.delete("review");
+        else n.set("review", v);
+        return n;
+      },
+      { replace: true }
+    );
   const [page, setPage] = useState(1);
   const { data: categoryData } = useCategories({ limit: 10, page: 1 });
   const { data: countryData } = useCountries({
@@ -61,19 +66,10 @@ const ContentTickets = () => {
   const [pageSize, setPageSize] = useState(10);
   const name = useDebounce(search.trim(), 400);
 
-  // D-r3-7: once per page load, default to Sent back when any exist. The list query waits for the counts, so no double load.
-  const counts = useReviewCount(true);
-  const [defaulted, setDefaulted] = useState(false);
-  useEffect(() => {
-    if (defaulted || !counts.loaded) return;
-    if (!reviewParam && counts.sentBack > 0) setReviewStatus("SENT_BACK");
-    setDefaulted(true);
-  }, [defaulted, counts.loaded, counts.sentBack, reviewParam]);
 
   useEffect(() => setPage(1), [name, pendingOnly, categories, countryId, published, sort, reviewStatus]);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    enabled: defaulted,
     queryKey: ["contentProducts", name, pendingOnly, categories, countryId, published, sort, reviewStatus, page, pageSize],
     queryFn: () =>
       getContentProducts(

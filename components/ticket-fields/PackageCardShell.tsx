@@ -1,6 +1,13 @@
 import { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import type { RedeemPhase } from "@/lib/redeemWindow";
+
+const PHASE_STYLE: Record<RedeemPhase, { label: string; cls: string }> = {
+  current: { label: "Current", cls: "bg-green-100 text-green-700" },
+  upcoming: { label: "Upcoming", cls: "bg-blue-100 text-blue-700" },
+  ended: { label: "Ended", cls: "bg-gray-200 text-gray-600" },
+};
 
 /**
  * One collapsible package card. `keepMounted` hides the body instead of unmounting it, so unsaved
@@ -17,6 +24,7 @@ const PackageCardShell = ({
   keepMounted,
   ticketTypeCount,
   hasError,
+  redeemInfo,
 }: {
   index: number;
   name?: string | null;
@@ -28,6 +36,7 @@ const PackageCardShell = ({
   keepMounted?: boolean;
   ticketTypeCount: number;
   hasError?: boolean;
+  redeemInfo?: { phase: RedeemPhase; text: string };
 }) => {
   const body = "space-y-4 px-6 pb-6 pt-2 border-t";
   return (
@@ -47,6 +56,14 @@ const PackageCardShell = ({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Package {index + 1}</p>
           <p className="truncate text-base font-semibold text-gray-900">{name || "Untitled package"}</p>
+          {redeemInfo && !open && (
+            <p className="mt-0.5 flex items-center gap-2 text-xs text-gray-600">
+              <span className={`shrink-0 rounded-md px-2 py-0.5 font-medium ${PHASE_STYLE[redeemInfo.phase].cls}`}>
+                {PHASE_STYLE[redeemInfo.phase].label}
+              </span>
+              <span className="truncate">{redeemInfo.text}</span>
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {badges}

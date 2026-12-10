@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getProductInfo,
@@ -32,6 +32,7 @@ const AdminTicketEdit = () => {
   const [refresh, setRefresh] = useState(false);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [submitLoading,setSubmitLoading] = useState(false);
 
   const content = useProductContent(id ?? "");
@@ -133,7 +134,8 @@ const AdminTicketEdit = () => {
   };
 
   const handleCancel = () => {
-    navigate("/tickets");
+    if (location.key !== "default") navigate(-1);
+    else navigate("/tickets");
   };
 
   const handleRefresh = async () => {
@@ -155,7 +157,7 @@ const AdminTicketEdit = () => {
 
   return (
     <PageContainer>
-      <BackBtn route="/tickets" title="Back to Tickets" preserveParams={true} />
+      <BackBtn route="/tickets" title="Back to Tickets" preserveParams={true} popHistory />
       <PageHeader title={data?.name} des="Modify the ticket details below." />
 
       <ReviewActions
