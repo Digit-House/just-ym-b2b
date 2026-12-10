@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpDown,
   RotateCcw,
@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ReviewFilteredList from "./_components/ReviewFilteredList";
-import { useReviewCount } from "@/hooks/useReviewCount";
 import { REVIEW_STATUS_OPTIONS } from "@/components/ReviewStatusBadge";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -60,31 +59,31 @@ export default function Tickets() {
   const { user } = useUser();
 
   const { filters, setFilters, resetFilters } = useTicketFilters();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const locationKey = useLocation().key; // changes on every sidebar click, so the same badge re-applies its filter
   // Owner review status filter (R5). The sidebar badge links here with ?review=READY_FOR_REVIEW.
-  const [review, setReview] = useState(searchParams.get("review") ?? "ALL");
-  // D-r3-7: owner with no ?review= defaults once to Ready for review when any exist; the product query waits for the counts (no double load).
-  const isOwner = user?.type === "OWNER";
-  const counts = useReviewCount(isOwner);
-  const [defaulted, setDefaulted] = useState(false);
+  // The URL is the source of truth, so browser back from an edit page restores the chosen filter.
+  const review = searchParams.get("review") ?? "ALL";
+  const manualChange = useRef(false);
+  const setReview = (v: string) => {
+    manualChange.current = true;
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (v === "ALL") n.delete("review");
+        else n.set("review", v);
+        return n;
+      },
+      { replace: true }
+    );
+  };
   // The sidebar counts ignore list filters, so jumping to a review list clears the saved ones (else a default "Published" hides unpublished review tickets).
   const showAllForReview = () =>
     setFilters((f) => ({ ...f, published: "ALL", categories: [], countryId: "", cityId: "", search: "" }));
-  useEffect(() => {
-    if (defaulted || !user || !counts.loaded) return; // wait for the user: before it loads isOwner is false and the default would be skipped
-    if (isOwner && !searchParams.get("review") && counts.readyForReview > 0) {
-      setReview("READY_FOR_REVIEW");
-      showAllForReview();
-    }
-    setDefaulted(true);
-  }, [defaulted, user, counts.loaded, counts.readyForReview, isOwner, searchParams]);
   const reviewParam = searchParams.get("review");
   useEffect(() => {
-    if (reviewParam) {
-      setReview(reviewParam);
-      showAllForReview();
-    }
+    if (manualChange.current) manualChange.current = false; // the dropdown keeps the other filters
+    else if (reviewParam) showAllForReview();
   }, [reviewParam, locationKey]);
   const reviewOn = user?.type === "OWNER" && review !== "ALL";
   const debouncedSearch = useDebounce(filters.search, 500);
@@ -138,7 +137,7 @@ export default function Tickets() {
       },
     ],
     queryFn: fetchProducts,
-    enabled: !reviewOn && defaulted,
+    enabled: !reviewOn,
     getNextPageParam: (lastPage) => lastPage?.nextPage ?? undefined,
     staleTime: 0,
     gcTime: 0,

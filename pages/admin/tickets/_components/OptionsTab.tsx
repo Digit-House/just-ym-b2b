@@ -26,6 +26,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import ReadOnly from "@/components/ReadOnly";
 import { formatUtcDate } from "@/lib/dateFormat";
+import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { OwnerTicketTypeBox, ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
 
@@ -181,7 +182,8 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
         <PackagesHeader count={optionCount} onExpandAll={expandAll} onCollapseAll={collapseAll} hidden={locked} />
 
         <div className="space-y-6">
-          {watchedProductOptions?.map((option, optionIndex) => {
+          {redeemOrder(watchedProductOptions ?? []).map((optionIndex) => {
+            const option = watchedProductOptions[optionIndex];
             const isOpen = locked || openPackages.has(optionIndex);
             const hasError = !!errors.productOptions?.[optionIndex];
             const ticketTypeCount = option.ticketTypes?.length ?? 0;
@@ -194,6 +196,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                 published={option.isPublished}
                 ticketTypeCount={ticketTypeCount}
                 hasError={hasError}
+                redeemInfo={redeemInfo(option)}
                 open={isOpen}
                 onToggle={() => togglePackage(optionIndex)}
                 badges={

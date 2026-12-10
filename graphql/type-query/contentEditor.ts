@@ -57,7 +57,7 @@ query ProductContent($id: ID!) {
       id name description description_mm termsAndConditions termsAndConditions_mm image
       howToUse howToUse_mm inclusions inclusions_mm exclusions exclusions_mm
       tourInformation cancellationNotes
-      isPublished isCancellable ticketValidity timeSlot sortOrder deletedAt
+      isPublished isCancellable ticketValidity redeemStart redeemEnd timeSlot sortOrder deletedAt
       editedFields pendingSupplierUpdates
       ticketTypes { id name ageFrom ageTo minPurchaseQty maxPurchaseQty deletedAt editedFields pendingSupplierUpdates }
     }
