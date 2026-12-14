@@ -15,7 +15,7 @@ const ProtectedRoute = () => {
   return <RouteGuard />;
 };
 
-const EDITOR_PATH = /^\/(content-tickets(\/[^/]+)?|settings\/general)\/?$/;
+const EDITOR_PATH = /^\/(content-tickets(\/[^/]+)?|countries|cities|settings\/general)\/?$/;
 
 // RouteGuard component that handles role-based access control
 const RouteGuard = () => {
@@ -28,7 +28,7 @@ const RouteGuard = () => {
     setLoading(false);
   }, [user]);
 
-  // Content editors may only open the content ticket pages and general settings.
+  // Content editors may only open the content ticket pages, countries, cities and general settings.
   if (user?.type === "CONTENT_EDITOR" && !EDITOR_PATH.test(location.pathname)) {
     return <Navigate to="/content-tickets" replace />;
   }
