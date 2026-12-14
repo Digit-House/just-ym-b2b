@@ -30,9 +30,9 @@ type PhoneInputProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "onChange" | "value"
 > &
-  Omit<RPNInput.Props<typeof RPNInput.default>, "onChange"> & {
+  Omit<RPNInput.Props<typeof RPNInput.default>, "onChange" | "onCountryChange"> & {
     onChange?: (value: RPNInput.Value) => void;
-    onCountryChange?: (country: RPNInput.Country) => void;
+    onCountryChange?: (callingCode: string) => void;
     id: string;
     label: string;
     errMsg?: string;
@@ -82,7 +82,7 @@ const PhoneInput: React.ForwardRefExoticComponent<PhoneInputProps> =
             inputComponent={InputComponent}
             international={true}
             onCountryChange={(country) => {
-              onCountryChange?.(RPNInput.getCountryCallingCode(country || ""));
+              onCountryChange?.(country ? RPNInput.getCountryCallingCode(country) : "");
             }}
             onChange={(value: any) => onChange?.(value || "")}
             {...props}

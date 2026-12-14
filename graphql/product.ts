@@ -37,7 +37,7 @@ export const getProductInfo = async (
   includeRelated?: boolean
 ) => {
   try {
-    const res: ProductInfoResponse = await client.query({
+    const res = await client.query<ProductInfoResponse["data"]>({
       query: warpGql(GET_PRODUCT_INFO),
       variables: {
         productId: productId,
@@ -56,7 +56,7 @@ export const getRelatedProductInfo = async (
   includeRelated?: boolean
 ) => {
   try {
-    const res: ProductInfoResponse = await client.query({
+    const res = await client.query<ProductInfoResponse["data"]>({
       query: warpGql(GET_PRODUCT_INFO),
       variables: {
         productId: productId,
@@ -191,7 +191,7 @@ export const updateRecommendedProductPosition = async (
 
 export const getProductOptions = async (productId: string, date: string) => {
   try {
-    const res: ProductInfoResponse = await client.query({
+    const res = await client.query<ProductInfoResponse["data"]>({
       query: warpGql(GET_PRODUCT_OPTIONS),
       variables: {
         productId: productId,
@@ -210,7 +210,7 @@ export const getTicketTypeEventAvailable = async (
   data: TICKET_TYPE_EVENT_AVAILABLE_DATA_TYPE
 ) => {
   try {
-    const res: TicketTypeEventAvailableResponse = await client.query({
+    const res = await client.query<TicketTypeEventAvailableResponse["data"]>({
       query: warpGql(GET_TICKET_TYPE_EVENT_AVAILABLE),
       variables: {
         data: data,
@@ -251,7 +251,7 @@ export const getAddToCartCount = async () => {
 
 export const getAddToCart = async () => {
   try {
-    const res: AddToCartResponse = await client.query({
+    const res = await client.query<AddToCartResponse["data"]>({
       query: warpGql(GET_ADD_TO_CART_QUERY),
       fetchPolicy: "no-cache",
     });

@@ -43,6 +43,14 @@ query GetTransactionDetailBy($data: FindBookingByInput!) {
     alternateEmail
     requiresManualConfirm
     isManualHeld
+    holdReason
+    heldAt
+    refundedAt
+    refundedAmount
+    refundedCurrency
+    refundSource
+    refundReason
+    refundedBy
     isTicketConfirmed
     isTicketReady
     bookingTickets {
@@ -210,6 +218,8 @@ query Query($params: BookingTransactionsInput!) {
       alternateEmail
       requiresManualConfirm
       isManualHeld
+      holdReason
+      heldAt
       isTicketConfirmed
       isTicketReady
       bookingTickets {
@@ -255,6 +265,29 @@ mutation Mutation($data: ConfirmBookingInput!) {
   confirmBooking(data: $data) {
     message
     status
+  }
+}`;
+
+export const RESUME_HELD_BOOKING_MUTATION = `
+mutation Mutation($transactionId: ID!, $twoFactorCode: String) {
+  resumeHeldBooking(transactionId: $transactionId, twoFactorCode: $twoFactorCode) {
+    id
+    holdReason
+  }
+}`;
+
+export const REFUND_HELD_BOOKING_MUTATION = `
+mutation Mutation($transactionId: ID!, $twoFactorCode: String, $confirmManualRefund: Boolean, $reason: String) {
+  refundHeldBooking(
+    transactionId: $transactionId
+    twoFactorCode: $twoFactorCode
+    confirmManualRefund: $confirmManualRefund
+    reason: $reason
+  ) {
+    status
+    refundedAmount
+    refundedCurrency
+    message
   }
 }`;
 

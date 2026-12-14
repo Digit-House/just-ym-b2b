@@ -14,6 +14,8 @@ import {
   SEND_BOOKING_FAILED_APOLOGY_MUTATION,
   UPLOAD_BOOKING_VOUCHER_MUTATION,
   BOOKING_TICKET_VIEW_URL_QUERY,
+  RESUME_HELD_BOOKING_MUTATION,
+  REFUND_HELD_BOOKING_MUTATION,
 } from "./type-query/booking";
 import { getSignedUrl } from "./file";
 import { RESEND_EMAIL_MUTATION } from "./type-query/product";
@@ -26,6 +28,7 @@ import {
   BookingSummaryPagedOutputT,
   FilterBookingListT,
   FindAllTransactionsT,
+  RefundHeldResultT,
 } from "@/types/booking.type";
 
 export const createBookingWithCart = async (
@@ -193,6 +196,24 @@ export const fetchMyBookings = async ({ pageParam = 1, queryKey }: any) => {
   };
 };
 
+export const fetchHeldBookings = async ({ pageParam = 1 }: any) => {
+  const limit = 10;
+  const res = await getMyBookingList({
+    page: pageParam,
+    limit,
+    orderBy: { dir: "desc", field: "transactedTime" },
+    status: BOOKING_STATUS_ENUM.PAID,
+    search: null,
+    requireManualConfirm: null,
+    lowCreditHold: true,
+  });
+  return {
+    data: res?.data ?? [],
+    total: res?.total ?? 0,
+    nextPage: pageParam * limit < (res?.total ?? 0) ? pageParam + 1 : null,
+  };
+};
+
 export const fetchMyBookingList = async ({ pageParam = 1, queryKey }: any) => {
   const [_key, { status, sort, search, requireManualConfirm = null }] =
     queryKey;
@@ -209,6 +230,31 @@ export const fetchMyBookingList = async ({ pageParam = 1, queryKey }: any) => {
     data: res?.data,
     nextPage: res?.data?.length ? pageParam + 1 : null,
   };
+};
+
+// Owner only. A bad or missing 2FA code throws with code TWO_FACTOR_REQUIRED / TWO_FACTOR_INVALID.
+export const resumeHeldBooking = async (
+  transactionId: string,
+  twoFactorCode?: string,
+): Promise<{ id: string; holdReason: string | null }> => {
+  const res: any = await client.mutate({
+    mutation: warpGql(RESUME_HELD_BOOKING_MUTATION),
+    variables: { transactionId, twoFactorCode: twoFactorCode || null },
+  });
+  return res.data.resumeHeldBooking;
+};
+
+export const refundHeldBooking = async (
+  transactionId: string,
+  twoFactorCode?: string,
+  confirmManualRefund?: boolean,
+  reason?: string,
+): Promise<RefundHeldResultT> => {
+  const res: any = await client.mutate({
+    mutation: warpGql(REFUND_HELD_BOOKING_MUTATION),
+    variables: { transactionId, twoFactorCode: twoFactorCode || null, confirmManualRefund: !!confirmManualRefund, reason: reason || undefined },
+  });
+  return res.data.refundHeldBooking;
 };
 
 export const confirmBooking = async (id: string) => {

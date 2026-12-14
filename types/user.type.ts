@@ -107,3 +107,16 @@ export interface ChatMessage {
   text: string;
   timestamp: Date;
 }
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  joinedDate: string;
+  role: "Admin" | "Manager" | "Member";
+  status: UserStatusT;
+  bookings: number;
+  lastBooking: string;
+  avatarColor: string;
+}

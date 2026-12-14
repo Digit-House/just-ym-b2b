@@ -25,6 +25,7 @@ import HotelBookingConfirmation from "./pages/web/hotel/checkout/HotelBookingCon
 import Settings from "./pages/web/Settings";
 import TicketDetailPage from "./pages/web/ticket/detail/TicketDetail";
 import Bookings from "./pages/web/booking/Bookings";
+import HeldBookings from "./pages/web/booking/HeldBookings";
 import BookingDetail from "./pages/web/booking/detail/BookingDetail";
 import HotelBookingDetail from "./pages/web/booking/hotelDetail/HotelBookingDetail";
 import UsersManagement from "./pages/web/user/Users";
@@ -100,6 +101,7 @@ const App = () => {
                 element={<HotelBookingConfirmation />}
               />
               <Route path="bookings" element={<Bookings />} />
+              <Route path="bookings/held" element={<HeldBookings />} />
               <Route path="users" element={<UsersManagement />} />
               <Route path="bookings/:id" element={<BookingDetail />} />
               <Route
