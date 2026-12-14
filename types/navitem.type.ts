@@ -48,13 +48,13 @@ export const NAV_CONFIG: NavItem[] = [
     label: "Countries",
     path: "/countries",
     icon: Atom,
-    types: ["OWNER"],
+    types: ["OWNER", "CONTENT_EDITOR"],
   },
   {
     label: "Cities",
     path: "/cities",
     icon: Building2,
-    types: ["OWNER"],
+    types: ["OWNER", "CONTENT_EDITOR"],
   },
   {
     label: "Tickets",
