@@ -33,15 +33,31 @@ import SupplierUpdatesPanel, {
 
 type Mode = "edit";
 
+const isBlank = (v: any) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+const sameValue = (a: any, b: any): boolean => {
+  if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
+  if (typeof a !== "object" || typeof b !== "object") return a === b;
+  // The Media tab adds `position` (the list index) on load; a reorder still shows as different items.
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  keys.delete("position");
+  return [...keys].every((k) => sameValue(a[k], b[k]));
+};
+/** Only the fields that differ from the loaded values: a save never writes back (or blanks) text the owner did not touch. */
+const changedOnly = (values: Record<string, any>, loaded: any) =>
+  Object.fromEntries(Object.entries(values).filter(([k, v]) => !sameValue(v, loaded?.[k])));
+
 type Props = {
   mode: Mode;
   initialValues?: ProductInfoT;
   loading?: boolean;
   onCancel: () => void;
-  onSubmit: (payload: UpdateProductPayloadT) => void;
+  /** Resolves true when the edits were saved but the page stays open. */
+  onSubmit: (payload: UpdateProductPayloadT) => void | Promise<true | void>;
   /** Supplier-update choices staged in the Supplier updates tab; saved by the parent with the form. */
   staged?: Staged;
   onStage?: (id: string, r: Resolution | null) => void;
+  /** Filled by the form: tells the parent whether it holds unsaved edits. */
+  hasEdits?: React.RefObject<() => boolean>;
 };
 
 const TicketEditForm: React.FC<Props> = ({
@@ -52,6 +68,7 @@ const TicketEditForm: React.FC<Props> = ({
   onSubmit,
   staged,
   onStage,
+  hasEdits,
 }) => {
   const isEdit = mode === "edit";
   const locked = useLocked(); // saved-version page: read-only, no actions
@@ -171,6 +188,7 @@ const TicketEditForm: React.FC<Props> = ({
     getValues,
     trigger,
   } = form;
+  if (hasEdits) hasEdits.current = () => Object.keys(changedOnly(getValues(), form.formState.defaultValues)).length > 0;
 
   const [currentTab, setCurrentTab] = useState(() => (new URLSearchParams(window.location.search).get("tab") === "history" ? "history" : "basic-info"));
 
@@ -437,15 +455,16 @@ const TicketEditForm: React.FC<Props> = ({
         };
       }) || [];
 
+    const loaded = form.formState.defaultValues;
     const payload = {
-      ...restOfValues,
-      image: processedImage,
-      media: processedMedia,
+      ...changedOnly({ ...restOfValues, image: processedImage, media: processedMedia }, loaded),
+      id: values.id,
       relatedProducts: processedRelatedProducts,
       productOptions: values.productOptions.map((d) => {
         const { ticketValidity: _, definedDuration: __, ...restOfValues } = d;
         return {
-          ...restOfValues,
+          ...changedOnly(restOfValues, loaded?.productOptions?.find((o) => o?.id === d.id)),
+          id: d.id,
           ticketTypes: d.ticketTypes.map((t) => {
             return {
               ticketTypeId: t.ticketTypeId,
@@ -459,8 +478,10 @@ const TicketEditForm: React.FC<Props> = ({
         };
       }),
     };
+    const sent = getValues(); // snapshot before the await: text typed during the save stays unsaved
     //@ts-ignore
-    onSubmit(payload);
+    const saved = await onSubmit(payload);
+    if (saved) form.reset(sent, { keepValues: true });
   };
 
   // Owner-only tabs: they never submit the form, and they only fetch once opened.

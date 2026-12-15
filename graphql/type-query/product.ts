@@ -117,6 +117,7 @@ query GetProductInfo($productId: String!,$includeRelated: Boolean) {
     originalPrice
     postalCode
     termsAndConditions
+    termsAndConditions_mm
     thingsToNote_mm 
     thingsToNote
     timezoneOffset

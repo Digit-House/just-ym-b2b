@@ -11,7 +11,7 @@ import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
 import TicketEditForm from "@/pages/admin/tickets/_components/TicketEditForm";
 import { ProductInfoT, UpdateProductPayloadT } from "@/types/product.type";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { getErrMsg } from "@/util/initData";
 import { invalidateTicketData } from "@/util/invalidateTicketData";
@@ -38,6 +38,7 @@ const AdminTicketEdit = () => {
   const content = useProductContent(id ?? "");
   const qc = useQueryClient();
   const [staged, setStaged] = useState<Staged>({});
+  const hasEdits = useRef<() => boolean>(() => false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["ticket", id],
@@ -76,7 +77,7 @@ const AdminTicketEdit = () => {
 
   const handleSave = async (
     formData: UpdateProductPayloadT
-  ) => {
+  ): Promise<true | void> => {
     try {
       if(submitLoading) return;
       setSubmitLoading(true);
@@ -118,7 +119,7 @@ const AdminTicketEdit = () => {
           // The ticket edits above are saved; stay on the page so the owner can re-decide the changed field.
           if (!isConflict(err)) throw err;
           await handleConflict(qc, id!, setStaged);
-          return;
+          return true; // the form stays open: what was saved is the new baseline
         }
       }
       await invalidateTicketData(qc, id);
@@ -140,6 +141,8 @@ const AdminTicketEdit = () => {
 
   const handleRefresh = async () => {
     if (!id) return;
+    const unsaved = hasEdits.current() || Object.keys(staged).length > 0;
+    if (unsaved && !window.confirm("You have unsaved changes. Refresh from the supplier and lose them?")) return;
     setRefresh(true);
     try {
       const res: any = await seedProduct(id);
@@ -175,6 +178,7 @@ const AdminTicketEdit = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <TicketEditForm
           staged={staged}
+          hasEdits={hasEdits}
           onStage={(sid, res) =>
             setStaged((prev) => {
               const n = { ...prev };

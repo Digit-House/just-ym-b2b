@@ -164,7 +164,7 @@ const ContentTicketEdit = () => {
   }, [dirty]);
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: (_sent: Edits) => {
       const input: Record<string, any> = { id };
       const opts: Record<string, any> = {};
       for (const k of changed) {
@@ -182,9 +182,10 @@ const ContentTicketEdit = () => {
       if (stagedCount) input.resolutions = stagedList(staged);
       return updateProductContent(input);
     },
-    onSuccess: async () => {
+    onSuccess: async (_d, sent) => {
       toast.success("Ticket content saved");
-      setEdits({});
+      // Keep what was typed while the save was running.
+      setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k, v]) => v !== sent[k])));
       setStaged({});
       await invalidateTicketData(qc, id);
     },
@@ -541,7 +542,7 @@ const ContentTicketEdit = () => {
             type="button"
             disabled={!dirty || uploading > 0 || save.isPending || badPrice}
             loading={save.isPending}
-            onClick={() => save.mutate()}
+            onClick={() => save.mutate(edits)}
           >
             {uploading > 0 ? "Uploading image..." : `Save changes${dirty ? ` (${changed.length + stagedCount})` : ""}`}
           </Button>
