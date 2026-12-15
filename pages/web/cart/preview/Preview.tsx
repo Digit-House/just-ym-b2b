@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import {
   formatPrice,
+  formatRefundAmount,
   getStatusStyles,
   paymentStatusLabel,
 } from "@/lib/bookingFormat";
@@ -54,6 +55,7 @@ import SupplierStatusBadge from "@/pages/web/booking/_component/SupplierStatusBa
 import BookingFailedApology from "@/pages/web/booking/_component/BookingFailedApology";
 import MascotLoader from "@/components/MascotLoader";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import HeldBookingActions from "@/pages/web/booking/_component/HeldBookingActions";
 import PdfPageEditor from "./_components/PdfPageEditor";
 import {
   MAX_VOUCHER_BYTES,
@@ -69,6 +71,13 @@ import {
   isHttpUrl,
 } from "./_components/pdfHelpers";
 import SavedTicketDialog from "./_components/SavedTicketDialog";
+
+const REFUND_SOURCE_LABEL: Record<string, string> = {
+  OWNER_BUTTON: "Refund button",
+  STRIPE_WEBHOOK: "Stripe dashboard",
+  MMQR_WEBHOOK: "AYA refund",
+  MMQR_MANUAL: "AYA Merchant Portal (recorded by hand)",
+};
 
 const NOT_UPLOADED_MSG = "Upload the ticket before you confirm this booking.";
 
@@ -406,6 +415,20 @@ const Preview = () => {
                   </div>
                 )}
               </div>
+              {isOwner && bookingDetail.holdReason === "LOW_CREDIT" && bookingDetail.status === "PAID" && (
+                <div className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+                  <p className="text-sm text-amber-800">
+                    Held: low credit. Paid, but not sent to the supplier. Top up, then Resume, or Refund the customer.
+                  </p>
+                  <HeldBookingActions
+                    transactionId={bookingDetail.id}
+                    reference={bookingDetail.transactionRefNumber}
+                    amount={bookingDetail.transactedAmount}
+                    currencyCode={bookingDetail.currencyCode}
+                    onDone={() => id && void refetchBookingDetail(id)}
+                  />
+                </div>
+              )}
               {isOwner && bookingDetail.isManualHeld && (
                 <p className="text-sm text-amber-700">
                   Book this ticket with the supplier, upload the PDF, then
@@ -449,6 +472,45 @@ const Preview = () => {
             </div>
           </div>
         </div>
+
+        {/* REFUND */}
+        {bookingDetail.status === "REFUNDED" && (
+          <div className="border border-violet-200 rounded-[10px] overflow-hidden">
+            <div className="bg-violet-50 border-b border-violet-200 py-3 px-6">
+              <p className="text-violet-900 text-lg font-medium">Refund</p>
+            </div>
+            <dl className="grid gap-3 p-6 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold text-[#45556C]">Refunded amount</dt>
+                <dd>
+                  {bookingDetail.refundedAmount != null
+                    ? formatRefundAmount(bookingDetail.refundedAmount, bookingDetail.refundedCurrency ?? bookingDetail.currencyCode)
+                    : "-"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-[#45556C]">Refunded at</dt>
+                <dd>{bookingDetail.refundedAt ? format(new Date(bookingDetail.refundedAt), "dd MMM yyyy hh:mm a") : "-"}</dd>
+              </div>
+              {isOwner && (
+                <>
+                  <div>
+                    <dt className="font-semibold text-[#45556C]">Source</dt>
+                    <dd>{bookingDetail.refundSource ? REFUND_SOURCE_LABEL[bookingDetail.refundSource] ?? bookingDetail.refundSource : "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[#45556C]">Refunded by</dt>
+                    <dd>{bookingDetail.refundedBy || "-"}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="font-semibold text-[#45556C]">Reason (staff only)</dt>
+                    <dd className="whitespace-pre-wrap break-words">{bookingDetail.refundReason || "-"}</dd>
+                  </div>
+                </>
+              )}
+            </dl>
+          </div>
+        )}
 
         {/* TRANSACTION INFORMATION */}
         <div className="border border-gray-300 rounded-[10px] overflow-hidden">

@@ -78,6 +78,8 @@ const Roles = () => {
         limit: 100,
         page: 1,
         orderBy: { dir: "desc" },
+        active: null,
+        search: undefined,
       });
       setResellerOptions(
         res?.data?.findAllResellers?.data.map((data) => {

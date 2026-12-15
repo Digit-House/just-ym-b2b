@@ -308,6 +308,8 @@ export interface TicketTypeT {
   ageFrom: number;
   updatedAt: string;
   globaltixId: string;
+  sku?: string | null;
+  issuanceLimit?: number | null;
 
   // sku: string;
   // globaltixId: number;

@@ -29,7 +29,6 @@ function Calendar({
         
         // DROPDOWNS: Ensure they don't have huge invisible hitboxes
         caption_dropdowns: "flex justify-center gap-1 font-medium z-30",
-        dropdown_container: "relative flex items-center px-1",
         dropdown: "appearance-none bg-transparent py-1 pl-2 pr-6 border-none hover:bg-slate-100 rounded cursor-pointer outline-none text-sm font-semibold",
         
         // NAVIGATION: Use pointer-events-none on the container 

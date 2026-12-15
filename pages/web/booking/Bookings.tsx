@@ -40,6 +40,7 @@ const STATUS_OPTIONS: SortOption[] = [
   { label: "Pending", value: "PENDING" },
   { label: "Failed", value: "FAILED" },
   { label: "Expired", value: "EXPIRED" },
+  { label: "Refunded", value: "REFUNDED" },
   { label: "All", value: "ALL" },
 ];
 

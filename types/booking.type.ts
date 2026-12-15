@@ -3,6 +3,7 @@ export enum BOOKING_STATUS_ENUM {
   EXPIRED = "EXPIRED",
   PAID = "PAID",
   PENDING = "PENDING",
+  REFUNDED = "REFUNDED",
 }
 
 export type FilterBookingListT = {
@@ -16,6 +17,14 @@ export type FilterBookingListT = {
   status: BOOKING_STATUS_ENUM;
   reset?: boolean; // Flag to indicate filter reset
   requireManualConfirm: boolean | null; // Flag to indicate require manual confirm
+  lowCreditHold?: boolean; // OWNER only: PAID bookings held for low supplier credit
+};
+
+export type RefundHeldResultT = {
+  status: "REFUNDED" | "MANUAL_REFUND_REQUIRED" | "REFUND_IN_PROGRESS";
+  refundedAmount: number | null;
+  refundedCurrency: string | null;
+  message: string | null;
 };
 
 export type PAYMENT_DETAIL_TYPE = {
@@ -63,6 +72,14 @@ export type MY_BOOKING_DATA_TYPE = {
   alternateEmail: string;
   requiresManualConfirm: boolean;
   isManualHeld?: boolean | null; // OWNER-only
+  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held
+  heldAt?: string | null; // OWNER-only
+  refundedAt?: string | null;
+  refundedAmount?: number | null;
+  refundedCurrency?: string | null;
+  refundSource?: "OWNER_BUTTON" | "STRIPE_WEBHOOK" | "MMQR_WEBHOOK" | "MMQR_MANUAL" | null; // OWNER-only
+  refundReason?: string | null; // OWNER-only
+  refundedBy?: string | null; // OWNER-only
   isTicketConfirmed: boolean;
   customerName: string;
   eTicketUrl: string;
@@ -144,7 +161,7 @@ export type BookingSummaryFindInputT = {
     field?: string;
   };
   bucket?: BookingListBucket;
-  status?: "PAID" | "PENDING" | "FAILED" | "EXPIRED";
+  status?: "PAID" | "PENDING" | "FAILED" | "EXPIRED" | "REFUNDED";
   kind?: BookingKind;
   search?: string;
   /** ISO DateTime, inclusive */
