@@ -27,6 +27,7 @@ import {
   useProductContent,
 } from "@/pages/content/_components/SupplierUpdatesPanel";
 import { updateProductContent } from "@/graphql/contentEditor";
+import SupplierAttentionBanner from "@/components/SupplierAttentionBanner";
 
 const AdminTicketEdit = () => {
   const [refresh, setRefresh] = useState(false);
@@ -168,6 +169,8 @@ const AdminTicketEdit = () => {
         status={content.data?.contentReviewStatus}
         submittedAt={content.data?.contentReviewSubmittedAt}
       />
+
+      <SupplierAttentionBanner productId={data.id} />
 
       <div className="w-full flex  mb-6">
         <Button size="lg" disabled={refresh} onClick={handleRefresh}>
