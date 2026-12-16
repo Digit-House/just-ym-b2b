@@ -26,4 +26,10 @@ export type SupplierAttentionProductT = {
 
 export type SupplierAttentionPagedT = { total: number; data: SupplierAttentionProductT[] };
 export type SupplierAttentionCountT = { products: number; items: number };
-export type SupplierAttentionFilterT = { kind?: SupplierAttentionKind; search?: string; productId?: string };
+export type SupplierAttentionFilterT = {
+  kind?: SupplierAttentionKind;
+  search?: string;
+  productId?: string;
+  countryId?: string;
+  cityId?: string;
+};

@@ -52,7 +52,7 @@ const Group = ({ g, items }: { g: (typeof GROUPS)[number]; items: SupplierAttent
         onClick={() => dismiss(items.map((i) => i.id))}
         className="min-h-11 shrink-0 rounded-md border border-red-300 bg-white px-4 text-sm font-medium text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 sm:min-h-9"
       >
-        {pending ? "Dismissing..." : "Dismiss"}
+        {pending ? "Dismissing..." : items.length > 1 ? `Dismiss all ${items.length}` : "Dismiss"}
       </button>
     </li>
   );

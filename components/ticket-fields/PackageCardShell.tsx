@@ -25,6 +25,7 @@ const PackageCardShell = ({
   ticketTypeCount,
   hasError,
   redeemInfo,
+  notice,
 }: {
   index: number;
   name?: string | null;
@@ -37,6 +38,7 @@ const PackageCardShell = ({
   ticketTypeCount: number;
   hasError?: boolean;
   redeemInfo?: { phase: RedeemPhase; text: string };
+  notice?: ReactNode;
 }) => {
   const body = "space-y-4 px-6 pb-6 pt-2 border-t";
   return (
@@ -82,6 +84,7 @@ const PackageCardShell = ({
           />
         </div>
       </button>
+      {notice && <div className="px-6 pb-4">{notice}</div>}
       {keepMounted ? (
         <div className={`${body} ${open ? "" : "hidden"}`}>{children}</div>
       ) : (

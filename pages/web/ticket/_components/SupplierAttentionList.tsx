@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
@@ -9,6 +9,8 @@ import ImageFallback from "@/components/ImageFallback";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useCountries } from "@/hooks/useCountries";
+import { useCities } from "@/hooks/useCities";
 import { useSupplierAttentionDismiss } from "@/hooks/useSupplierAttentionDismiss";
 import { getSupplierAttention } from "@/graphql/supplierAttention";
 import { preFixImg } from "@/util/initData";
@@ -83,18 +85,55 @@ const Row = ({ p }: { p: SupplierAttentionProductT }) => {
 
 /** Owner list of tickets the supplier sync broke (?attention=1). Dismiss covers every problem shown on the row. */
 const SupplierAttentionList = () => {
-  const [kind, setKind] = useState<SupplierAttentionKind | "ALL">("ALL");
+  // Problem, country and city live in the URL so browser back from an edit page restores them.
+  const [params, setParams] = useSearchParams();
+  const kindParam = params.get("problem");
+  const kind: SupplierAttentionKind | "ALL" = KIND_ORDER.find((k) => k === kindParam) ?? "ALL";
+  const countryId = params.get("country") ?? "";
+  const cityId = countryId ? params.get("city") ?? "" : "";
+  const setFilter = (changes: Record<string, string>) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v && v !== "ALL") n.set(k, v);
+          else n.delete(k);
+        }
+        return n;
+      },
+      { replace: true }
+    );
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search.trim(), 500);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  useEffect(() => setPage(1), [kind, debounced]);
+  useEffect(() => setPage(1), [kind, countryId, cityId, debounced]);
+
+  const { data: countryData } = useCountries({ limit: 250, page: 1, orderBy: { dir: "asc" }, isPublished: true, search: undefined });
+  const { data: cityData } = useCities({
+    countryId,
+    limit: 250,
+    page: 1,
+    orderBy: { dir: "desc" },
+    isPublished: true,
+    search: undefined,
+  });
+  const filtered = kind !== "ALL" || !!countryId || !!cityId || !!debounced;
+  const clearFilters = () => {
+    setFilter({ problem: "", country: "", city: "" });
+    setSearch("");
+  };
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["supplierAttention", "list", kind, debounced, page, pageSize],
+    queryKey: ["supplierAttention", "list", kind, countryId, cityId, debounced, page, pageSize],
     queryFn: () =>
       getSupplierAttention(
-        { ...(kind !== "ALL" && { kind }), ...(debounced && { search: debounced }) },
+        {
+          ...(kind !== "ALL" && { kind }),
+          ...(countryId && { countryId }),
+          ...(cityId && { cityId }),
+          ...(debounced && { search: debounced }),
+        },
         { page, limit: pageSize }
       ),
     placeholderData: keepPreviousData,
@@ -115,8 +154,8 @@ const SupplierAttentionList = () => {
         <ArrowLeft size={16} aria-hidden="true" />
         All tickets
       </Link>
-      <div className="flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-sm md:flex-row md:items-center">
-        <Select value={kind} onValueChange={(v) => setKind(v as SupplierAttentionKind | "ALL")}>
+      <div className="flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-sm md:flex-row md:flex-wrap md:items-center">
+        <Select value={kind} onValueChange={(v) => setFilter({ problem: v })}>
           <SelectTrigger className="w-full md:w-72" aria-label="Problem">
             <SelectValue />
           </SelectTrigger>
@@ -129,6 +168,34 @@ const SupplierAttentionList = () => {
             ))}
           </SelectContent>
         </Select>
+        <Select value={countryId || "ALL"} onValueChange={(v) => setFilter({ country: v, city: "" })}>
+          <SelectTrigger className="w-full md:w-56" aria-label="Country">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All countries</SelectItem>
+            {countryData?.data?.map((c: any) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {countryId && (
+          <Select value={cityId || "ALL"} onValueChange={(v) => setFilter({ city: v })}>
+            <SelectTrigger className="w-full md:w-56" aria-label="City">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All cities</SelectItem>
+              {cityData?.data?.map((c: any) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <div className="relative w-full md:max-w-sm">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
           <Input
@@ -150,6 +217,16 @@ const SupplierAttentionList = () => {
             className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
           >
             Retry
+          </button>
+        </EmptyState>
+      ) : !data.data.length && filtered ? (
+        <EmptyState title="No ticket matches these filters" description="Change the filters or clear them.">
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="min-h-11 rounded-md border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 sm:min-h-9"
+          >
+            Clear filters
           </button>
         </EmptyState>
       ) : !data.data.length ? (
