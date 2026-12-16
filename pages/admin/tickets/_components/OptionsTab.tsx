@@ -29,6 +29,8 @@ import { formatUtcDate } from "@/lib/dateFormat";
 import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { OwnerTicketTypeBox, ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
+import SupplierAttentionMark from "@/components/SupplierAttentionMark";
+import { useSupplierAttentionItems } from "@/hooks/useSupplierAttentionItems";
 
 type OptionsTabProps = {
   control: Control<TicketFormValues>;
@@ -47,8 +49,10 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
   getValues,
   setValue,
   trigger,
+  initialValues,
 }) => {
   const locked = useLocked();
+  const attention = useSupplierAttentionItems(initialValues && "id" in initialValues ? initialValues.id : undefined);
   const review = useOwnerReview();
   const watchedProductOptions = watch("productOptions");
 
@@ -202,6 +206,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                 badges={
                   <>
                     <AttentionBadge items={(review?.items ?? []).filter((i) => i.optionId === option.id)} />
+                    <SupplierAttentionMark items={attention.filter((i) => !!option.id && i.optionId === option.id)} />
                     {hasError && (
                       <span className="flex items-center gap-1 text-xs font-medium text-red-600">
                         <AlertCircle className="h-4 w-4" />
