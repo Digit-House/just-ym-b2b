@@ -1,6 +1,6 @@
 # Voice Typing
 
-Status: built 2026-12-16, uncommitted, not deployed (src: handoff payload, 2026-12-16).
+Status: live on production 2026-12-16 (commit 247039f on `main`); also on `develop`.
 
 ## Alignment card
 
