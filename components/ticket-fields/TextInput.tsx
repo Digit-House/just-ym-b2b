@@ -1,9 +1,11 @@
 import { forwardRef, InputHTMLAttributes } from "react";
 import InputField from "@/components/InputField";
+import type { VoiceLang } from "@/lib/voice/types";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> & {
   label?: string;
   errMsg?: string;
+  voiceLang?: VoiceLang;
   value: string | null | undefined;
   onChange: (v: string) => void;
 };

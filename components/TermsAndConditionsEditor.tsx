@@ -9,6 +9,8 @@ interface TermsAndConditionsEditorProps {
   englishError?: string;
   myanmarError?: string;
   readOnly?: boolean;
+  /** Adds a microphone to each editor: English on the English side, Burmese on the Myanmar side. */
+  voice?: boolean;
 }
 
 const TermsAndConditionsEditor: React.FC<TermsAndConditionsEditorProps> = ({
@@ -19,6 +21,7 @@ const TermsAndConditionsEditor: React.FC<TermsAndConditionsEditorProps> = ({
   englishError,
   myanmarError,
   readOnly,
+  voice,
 }) => {
   // Ensure initial values are properly set
   useEffect(() => {
@@ -67,6 +70,7 @@ const TermsAndConditionsEditor: React.FC<TermsAndConditionsEditorProps> = ({
             minHeight={200}
             maxHeight={300}
             readOnly={readOnly}
+            voiceLang={voice ? "en" : undefined}
           />
           {englishError && <p className="text-red-500 text-sm">{englishError}</p>}
         </div>
@@ -83,6 +87,7 @@ const TermsAndConditionsEditor: React.FC<TermsAndConditionsEditorProps> = ({
             minHeight={200}
             maxHeight={300}
             readOnly={readOnly}
+            voiceLang={voice ? "my" : undefined}
           />
           {myanmarError && <p className="text-red-500 text-sm">{myanmarError}</p>}
         </div>

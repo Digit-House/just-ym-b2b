@@ -12,6 +12,8 @@ import ContentDiffField from "@/components/ContentDiffField";
 import { ReviewMetaT, SupplierUpdateT } from "@/types/contentEditor.type";
 import { UnsavedChip } from "@/components/ticket-fields/AttentionBadge";
 import { SupplierBadge, fieldKey } from "./SupplierUpdatesPanel";
+import { voiceLangOf } from "@/components/voice/lang";
+import type { VoiceLang } from "@/lib/voice/types";
 
 export type Bind<T = any> = { value: T; onChange: (v: T) => void };
 
@@ -37,13 +39,21 @@ export const ReadOnlyField = ({ label, value }: { label: string; value: unknown 
   />
 );
 
-export const ListField = ({ label, value, onChange, readOnly, placeholder }: { label: string; readOnly?: boolean; placeholder?: string } & Bind<string[]>) => (
+export const ListField = ({
+  label,
+  value,
+  onChange,
+  readOnly,
+  placeholder,
+  voiceLang,
+}: { label: string; readOnly?: boolean; placeholder?: string; voiceLang?: VoiceLang } & Bind<string[]>) => (
   <StringListEditor
     label={label}
     value={value}
     onChange={onChange}
     readOnly={readOnly}
     placeholder={placeholder}
+    voiceLang={voiceLang}
     addLabel={addLabelOf(placeholder)}
   />
 );
@@ -235,20 +245,21 @@ export const ContentFieldBody = ({
 }) => {
   const b = bind(spec.f);
   const common = { "aria-label": spec.label, placeholder: spec.placeholder };
+  const voiceLang = spec.f === "postalCode" ? undefined : voiceLangOf(spec.f);
   switch (spec.kind) {
     case "input":
-      return <TextInput {...common} value={b.value} onChange={b.onChange} />;
+      return <TextInput {...common} voiceLang={voiceLang} value={b.value} onChange={b.onChange} />;
     case "number":
       return <NumberInput {...common} value={b.value} onChange={b.onChange} />;
     case "area":
-      return <LongText {...common} value={b.value} onChange={b.onChange} />;
+      return <LongText {...common} voiceLang={voiceLang} value={b.value} onChange={b.onChange} />;
     case "rich":
-      return <RichText readOnly={readOnly} value={b.value} onChange={b.onChange} placeholder={spec.placeholder} />;
+      return <RichText readOnly={readOnly} voiceLang={voiceLang} value={b.value} onChange={b.onChange} placeholder={spec.placeholder} />;
     case "list": {
       // Only plain string lists are editable; any other stored shape stays read-only.
       const v = b.value ?? [];
       return Array.isArray(v) && v.every((x) => typeof x === "string") ? (
-        <ListField label={spec.label} value={v} onChange={b.onChange} readOnly={readOnly} placeholder={spec.placeholder} />
+        <ListField label={spec.label} value={v} onChange={b.onChange} readOnly={readOnly} placeholder={spec.placeholder} voiceLang={voiceLang} />
       ) : (
         <ReadOnlyField label={`${spec.label} (not editable)`} value={JSON.stringify(v)} />
       );
@@ -262,6 +273,7 @@ export const ContentFieldBody = ({
           onEnglishChange={b.onChange}
           onMyanmarChange={mm.onChange}
           readOnly={readOnly}
+          voice
         />
       );
     }

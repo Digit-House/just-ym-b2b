@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ import { getSignedUrlAndImageDataUpload } from "@/util";
 import { getErrMsg } from "@/util/initData";
 import { invalidateTicketData } from "@/util/invalidateTicketData";
 import { sameRichText } from "@/lib/richText";
+import { stopDictation, useDictation } from "@/lib/voice/dictation";
 import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { ContentMediaT, ContentOptionT, ProductContentT, ReviewMetaT, SupplierUpdateT } from "@/types/contentEditor.type";
 import AddRelated from "@/pages/admin/tickets/_components/AddRelated";
@@ -194,6 +195,32 @@ const ContentTicketEdit = () => {
       else toast.error(getErrMsg(err as any, "message"));
     },
   });
+
+  // Save while the microphone is on: the last words land first, then the page has the newest edits.
+  const [writing, setWriting] = useState(false);
+  const voiceOn = useDictation((s) => s.phase !== "idle");
+  const latest = useRef({ edits, dirty, badPrice, uploading });
+  latest.current = { edits, dirty, badPrice, uploading };
+  const writingNow = useRef(false); // state is too late for a second click in the same tick
+  const onSave = async () => {
+    if (writingNow.current) return;
+    if (useDictation.getState().phase !== "idle") {
+      writingNow.current = true;
+      setWriting(true);
+      try {
+        await stopDictation();
+        // The insert re-rendered the page; one tick lets the mutation pick up that render's options.
+        await new Promise((r) => setTimeout(r));
+      } finally {
+        writingNow.current = false;
+        setWriting(false);
+      }
+      const l = latest.current;
+      if (!l.dirty || l.uploading > 0 || l.badPrice) return;
+      return save.mutate(l.edits);
+    }
+    save.mutate(edits);
+  };
 
   const reloadAll = () => invalidateTicketData(qc, id);
 
@@ -540,9 +567,9 @@ const ContentTicketEdit = () => {
           </Button>
           <Button
             type="button"
-            disabled={!dirty || uploading > 0 || save.isPending || badPrice}
-            loading={save.isPending}
-            onClick={() => save.mutate(edits)}
+            disabled={(!dirty && !voiceOn) || uploading > 0 || save.isPending || writing || badPrice}
+            loading={save.isPending || writing}
+            onClick={onSave}
           >
             {uploading > 0 ? "Uploading image..." : `Save changes${dirty ? ` (${changed.length + stagedCount})` : ""}`}
           </Button>

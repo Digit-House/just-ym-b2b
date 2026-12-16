@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { stopDictation, useDictation } from "@/lib/voice/dictation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -484,6 +485,27 @@ const TicketEditForm: React.FC<Props> = ({
     if (saved) form.reset(sent, { keepValues: true });
   };
 
+  // Save while the microphone is on: the last words land first; the handler of the newest render submits them.
+  const [writing, setWriting] = useState(false);
+  const writingNow = useRef(false); // state is too late for a second click in the same tick
+  const latestSubmit = useRef(submitHandler);
+  latestSubmit.current = submitHandler;
+  const onFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (writingNow.current) return;
+    if (useDictation.getState().phase === "idle") return handleSubmit(submitHandler)();
+    writingNow.current = true;
+    setWriting(true);
+    try {
+      await stopDictation();
+      await new Promise((r) => setTimeout(r));
+      await handleSubmit((v) => latestSubmit.current(v))();
+    } finally {
+      writingNow.current = false;
+      setWriting(false);
+    }
+  };
+
   // Owner-only tabs: they never submit the form, and they only fetch once opened.
   const pendingUpdates = useSupplierUpdates(initialValues?.id ?? "");
   const isExtraTab = currentTab === "history" || currentTab === "supplier-updates";
@@ -533,7 +555,7 @@ const TicketEditForm: React.FC<Props> = ({
   return (
     <OwnerReviewProvider productId={initialValues?.id ?? ""} setTab={setCurrentTab} items={items} staged={staged} onStage={onStage}>
     <form
-      onSubmit={locked ? (e) => e.preventDefault() : handleSubmit(submitHandler)}
+      onSubmit={locked ? (e) => e.preventDefault() : onFormSubmit}
       className="space-y-6"
     >
       {/* Validation Summary - Shows validation errors at the top */}
@@ -563,7 +585,7 @@ const TicketEditForm: React.FC<Props> = ({
         {!locked && (
           <Button
             type="submit"
-            loading={loading}
+            loading={loading || writing}
             className="flex items-center gap-2"
           >
             {isEdit ? <>Save Changes{Object.keys(staged ?? {}).length > 0 && ` (${Object.keys(staged ?? {}).length} supplier choice${Object.keys(staged ?? {}).length === 1 ? "" : "s"})`}</> : <>Create Ticket</>}

@@ -1,4 +1,5 @@
 import RichTextEditor from "@/components/RichTextEditor";
+import type { VoiceLang } from "@/lib/voice/types";
 import { sameRichText, toRichTextHtml } from "@/lib/richText";
 
 /** Rich text: the value stays an HTML string (legacy plain text is converted on read). */
@@ -9,6 +10,7 @@ const RichText = ({
   readOnly,
   placeholder,
   errMsg,
+  voiceLang,
 }: {
   label?: string;
   value: string | null | undefined;
@@ -16,6 +18,7 @@ const RichText = ({
   readOnly?: boolean;
   placeholder?: string;
   errMsg?: string;
+  voiceLang?: VoiceLang;
 }) => (
   <div className="flex flex-col gap-2">
     {label && <span className="own-label block text-sm font-medium">{label}</span>}
@@ -27,6 +30,7 @@ const RichText = ({
       placeholder={placeholder ?? (label ? `Enter ${label.toLowerCase()}...` : undefined)}
       minHeight={150}
       autoHeight
+      voiceLang={voiceLang}
     />
     {errMsg && <p className="text-red-500 text-sm">{errMsg}</p>}
   </div>
