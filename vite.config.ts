@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode === 'development',
     },
     plugins: [react(), tailwindcss()],
+    // The voice worker is a module worker, and its runtime finds its own files by URL.
+    worker: { format: "es" },
+    optimizeDeps: { exclude: ["onnxruntime-web"] },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "."),

@@ -5,3 +5,4 @@
 | session-management.md | Settings list of active sessions; per-device and sign-out-others revoke; Log Out revokes server session. | 2026-10-24 |
 | change-review-view.md | Shared before/after view, collapsed changes sidebar and progress bar on all ticket diff pages | 2026-12-09 |
 | change-review-view-build.md | Build facts for the change review view: components, compare, sidebar, navigation and scroll spy. | 2026-12-09 |
+| voice-typing.md | Voice typing on ticket edit fields: in-browser Burmese model, English via browser speech, opt-in. | 2026-12-16 |

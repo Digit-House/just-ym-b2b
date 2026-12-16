@@ -1,19 +1,26 @@
 import { cn } from "@/lib/utils";
 import { forwardRef, InputHTMLAttributes, useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import type { VoiceLang } from "@/lib/voice/types";
+import { VoiceMic } from "@/components/voice/VoiceMic";
+import { VoiceStatus } from "@/components/voice/VoiceStatus";
+import { useVoiceTextField } from "@/components/voice/useVoiceTextField";
 
 interface InputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   isRequired?: boolean;
   errMsg?: string;
   className?: string;
+  /** Adds a microphone that dictates into this field in that language. */
+  voiceLang?: VoiceLang;
 }
 
 const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
   (
-    { label, isRequired, errMsg, className, id, type, disabled, ...rest },
+    { label, isRequired, errMsg, className, id, type, disabled, voiceLang, ...rest },
     ref
   ) => {
+    const voice = useVoiceTextField();
     const isPassword = type === "password";
     const [showPassword, setShowPassword] = useState(false);
 
@@ -38,7 +45,7 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
           </label>
         )}
 
-        <div className="relative">
+        <div className="relative" ref={voice.boxRef}>
           <input
             ref={ref}
             id={id}
@@ -64,7 +71,13 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           )}
+
+          {voiceLang && !disabled && !rest.readOnly && (
+            <VoiceMic id={voice.id} lang={voiceLang} makeTarget={voice.makeTarget} placement="input" />
+          )}
         </div>
+
+        {voiceLang && <VoiceStatus id={voice.id} fieldLang={voiceLang} makeTarget={voice.makeTarget} />}
 
         {errMsg && !disabled && (
           <p className="text-red-500 text-sm">{errMsg}</p>

@@ -134,6 +134,7 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
               control={control}
               render={({ field }) => (
                 <TextInput
+                  voiceLang="en"
                   label="Ticket Name"
                   {...field}
                   errMsg={errors.name?.message}
@@ -157,6 +158,7 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
               control={control}
               render={({ field }) => (
                 <TextInput
+                  voiceLang="en"
                   label="Address Line"
                   {...field}
                   errMsg={errors.addressLine?.message}
@@ -180,6 +182,7 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
               control={control}
               render={({ field }) => (
                 <TextInput
+                  voiceLang="en"
                   label="Location"
                   {...field}
                   errMsg={errors.location?.message}
@@ -421,6 +424,7 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
               control={control}
               render={({ field }) => (
                 <TextInput
+                  voiceLang="en"
                   label="Keywords"
                   {...field}
                   errMsg={errors.keywords?.message}

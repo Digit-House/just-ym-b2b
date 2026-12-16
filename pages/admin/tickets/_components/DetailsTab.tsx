@@ -6,6 +6,7 @@ import LongText from "@/components/ticket-fields/LongText";
 import StringListEditor from "@/components/ticket-fields/StringListEditor";
 import BilingualListSection, { LIST_ICONS } from "@/components/ticket-fields/BilingualListSection";
 import TermsAndConditionsEditor from "@/components/TermsAndConditionsEditor";
+import { voiceLangOf } from "@/components/voice/lang";
 import { ReviewField, useLocked } from "@/components/OwnerReviewContext";
 
 type DetailsTabProps = {
@@ -121,7 +122,7 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
             name={name}
             control={control}
             render={({ field }) => (
-              <LongText label={label} {...field} errMsg={errors[name]?.message} placeholder={placeholder} />
+              <LongText label={label} voiceLang={voiceLangOf(name)} {...field} errMsg={errors[name]?.message} placeholder={placeholder} />
             )}
           />
         </ReviewField>
@@ -177,6 +178,7 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
           control={control}
           render={({ field, fieldState }) => (
             <TermsAndConditionsEditor
+              voice
               readOnly={locked}
               englishValue={field.value || ""}
               myanmarValue={termsAndConditionsMm}
@@ -202,6 +204,7 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
               icon={l.icon}
               en={
                 <StringListEditor
+                  voiceLang="en"
                   label={l.title}
                   value={l.en}
                   onChange={l.setEn}
@@ -212,6 +215,7 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
               }
               mm={
                 <StringListEditor
+                  voiceLang="my"
                   label={`${l.title} MM`}
                   value={l.mm}
                   onChange={l.setMm}

@@ -215,6 +215,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                         <div className="grid grid-cols-1 gap-4 mb-6">
                           <ReviewField entity="ProductOption" entityId={option.id ?? undefined} names={["name"]} label="Package name" current={option.name}>
                           <TextInput
+                            voiceLang="en"
                             label="Package Name"
                             value={option.name}
                             onChange={(v) =>
@@ -245,6 +246,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 English
                               </h5>
                               <RichText
+                                voiceLang="en"
                                 readOnly={locked}
                                 value={option.description}
                                 onChange={(html) =>
@@ -263,6 +265,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                                 Myanmar
                               </h5>
                               <RichText
+                                voiceLang="my"
                                 readOnly={locked}
                                 value={option.description_mm}
                                 onChange={(html) =>
@@ -335,6 +338,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                             en={
                               <ReviewField entity="ProductOption" entityId={option.id ?? undefined} names={["inclusions"]} label="Package inclusions" current={option.inclusions}>
                                 <StringListEditor
+                                  voiceLang="en"
                                   label="Inclusions"
                                   value={option.inclusions}
                                   onChange={(v) => updateProductOption(optionIndex, "inclusions", v)}
@@ -348,6 +352,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                             mm={
                               <ReviewField entity="ProductOption" entityId={option.id ?? undefined} names={["inclusions_mm"]} label="Package inclusions (Myanmar)" current={option.inclusions_mm}>
                                 <StringListEditor
+                                  voiceLang="my"
                                   label="Inclusions MM"
                                   value={option.inclusions_mm}
                                   onChange={(v) => updateProductOption(optionIndex, "inclusions_mm", v)}
