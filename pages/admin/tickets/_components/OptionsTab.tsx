@@ -29,7 +29,7 @@ import { formatUtcDate } from "@/lib/dateFormat";
 import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { OwnerTicketTypeBox, ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
-import SupplierAttentionMark from "@/components/SupplierAttentionMark";
+import SupplierAttentionNotice from "@/components/SupplierAttentionNotice";
 import { useSupplierAttentionItems } from "@/hooks/useSupplierAttentionItems";
 
 type OptionsTabProps = {
@@ -191,6 +191,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
             const isOpen = locked || openPackages.has(optionIndex);
             const hasError = !!errors.productOptions?.[optionIndex];
             const ticketTypeCount = option.ticketTypes?.length ?? 0;
+            const notice = attention.filter((i) => !!option.id && i.optionId === option.id && i.kind !== "NOTHING_TO_SELL");
 
             return (
               <PackageCardShell
@@ -203,10 +204,10 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                 redeemInfo={redeemInfo(option)}
                 open={isOpen}
                 onToggle={() => togglePackage(optionIndex)}
+                notice={notice.length ? <SupplierAttentionNotice items={notice} packageName={option.name || "Untitled package"} /> : undefined}
                 badges={
                   <>
                     <AttentionBadge items={(review?.items ?? []).filter((i) => i.optionId === option.id)} />
-                    <SupplierAttentionMark items={attention.filter((i) => !!option.id && i.optionId === option.id)} />
                     {hasError && (
                       <span className="flex items-center gap-1 text-xs font-medium text-red-600">
                         <AlertCircle className="h-4 w-4" />
