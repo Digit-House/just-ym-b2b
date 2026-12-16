@@ -10,6 +10,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { logoutSession } from "@/graphql/session";
 import { useReviewCount } from "@/hooks/useReviewCount";
 import { useManualConfirmCount } from "@/hooks/useManualConfirmCount";
+import { useSupplierAttentionCount } from "@/hooks/useSupplierAttentionCount";
 
 const Sidebar = () => {
   const location = useLocation();
@@ -43,6 +44,7 @@ const Sidebar = () => {
   const TYPE = user?.type as USER_TYPE;
   const counts = useReviewCount(TYPE === "OWNER" || TYPE === "CONTENT_EDITOR");
   const manualConfirmCount = useManualConfirmCount(TYPE === "OWNER");
+  const attentionCount = useSupplierAttentionCount(TYPE === "OWNER");
   const isTicketsItem = (path?: string) => path === "/tickets" || path === "/content-tickets";
 
   const isActive = (path: string) => {
@@ -148,7 +150,9 @@ const Sidebar = () => {
               { label: "Sent back", status: "SENT_BACK", n: counts.sentBack, cls: "bg-amber-100 text-amber-800" },
               { label: "In progress", status: "IN_PROGRESS", n: counts.inProgress, cls: "bg-gray-200 text-gray-700" },
             ];
-            const currentReview = new URLSearchParams(location.search).get("review");
+            const query = new URLSearchParams(location.search);
+            const currentReview = query.get("review");
+            const attentionOn = isActive(item.path!) && query.get("attention") === "1" && TYPE === "OWNER";
             // Counts sit inside the Tickets container: the container carries the background, the link row only hover.
             return (
               <div
@@ -180,8 +184,22 @@ const Sidebar = () => {
                 )}
                 {countable && (
                   <div className="space-y-0.5 pb-2 pr-2">
+                    {item.path === "/tickets" && TYPE === "OWNER" && attentionCount > 0 && (
+                      <NavLink
+                        to="/tickets?attention=1"
+                        aria-label={`Needs attention, ${attentionCount} ${attentionCount === 1 ? "ticket" : "tickets"}`}
+                        className={`ml-10 flex min-h-11 items-center justify-between rounded-md px-2 py-1 text-sm hover:bg-indigo-100/70 lg:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 ${
+                          attentionOn ? "bg-indigo-100 font-semibold text-indigo-700" : "text-gray-600"
+                        }`}
+                      >
+                        <span>Needs attention</span>
+                        <span className="min-w-[1.5rem] rounded-full bg-red-600 px-2 py-0.5 text-center text-xs font-semibold text-white">
+                          {attentionCount}
+                        </span>
+                      </NavLink>
+                    )}
                     {rows.map((x) => {
-                      const on = isActive(item.path!) && currentReview === x.status;
+                      const on = isActive(item.path!) && !attentionOn && currentReview === x.status;
                       return (
                         <NavLink
                           key={x.status}

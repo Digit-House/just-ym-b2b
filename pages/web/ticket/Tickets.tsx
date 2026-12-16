@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ReviewFilteredList from "./_components/ReviewFilteredList";
+import SupplierAttentionList from "./_components/SupplierAttentionList";
 import { REVIEW_STATUS_OPTIONS } from "@/components/ReviewStatusBadge";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -86,6 +87,8 @@ export default function Tickets() {
     else if (reviewParam) showAllForReview();
   }, [reviewParam, locationKey]);
   const reviewOn = user?.type === "OWNER" && review !== "ALL";
+  // Owner list of tickets with an open supplier problem; the sidebar links here with ?attention=1.
+  const attentionOn = user?.type === "OWNER" && searchParams.get("attention") === "1";
   const debouncedSearch = useDebounce(filters.search, 500);
 
   const [sortDialogOpen, setSortDialogOpen] = useState(false);
@@ -137,7 +140,7 @@ export default function Tickets() {
       },
     ],
     queryFn: fetchProducts,
-    enabled: !reviewOn,
+    enabled: !reviewOn && !attentionOn,
     getNextPageParam: (lastPage) => lastPage?.nextPage ?? undefined,
     staleTime: 0,
     gcTime: 0,
@@ -216,6 +219,14 @@ export default function Tickets() {
       toast.error("Failed to export tickets");
     }
   };
+
+  if (attentionOn)
+    return (
+      <PageContainer className="w-full">
+        <PageHeader title="Needs attention" des="Supplier changes that need your decision. Open a ticket to fix it, or dismiss it." />
+        <SupplierAttentionList />
+      </PageContainer>
+    );
 
   return (
     <>
