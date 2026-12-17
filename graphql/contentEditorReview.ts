@@ -30,7 +30,7 @@ query ProductContent($id: ID!) {
     media { extension name path size type }
     location addressLine postalCode latitude longitude
     category city country isPublished isRecommended isBestSeller isCancellable
-    requiresManualConfirmation position
+    requiresManualConfirmation position timezoneOffset
     relatedProducts { id name image }
     ${REVIEW_META}
     contentReviewStatus contentReviewSubmittedAt contentReviewSentBackAt
@@ -38,7 +38,7 @@ query ProductContent($id: ID!) {
       id name description description_mm termsAndConditions termsAndConditions_mm image
       howToUse howToUse_mm inclusions inclusions_mm exclusions exclusions_mm
       tourInformation cancellationNotes
-      isPublished isCancellable ticketValidity timeSlot sortOrder deletedAt
+      isPublished isCancellable ticketValidity redeemStart redeemEnd timeSlot sortOrder deletedAt
       ${REVIEW_META}
       ticketTypes {
         id name ageFrom ageTo minPurchaseQty maxPurchaseQty deletedAt
