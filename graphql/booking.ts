@@ -18,6 +18,7 @@ import {
   REFUND_HELD_BOOKING_MUTATION,
 } from "./type-query/booking";
 import { getSignedUrl } from "./file";
+import { isPlainDay } from "@/lib/ticketDate";
 import { RESEND_EMAIL_MUTATION } from "./type-query/product";
 import {
   BOOKING_STATUS_ENUM,
@@ -140,7 +141,7 @@ const transactionToSummary = (t: MY_BOOKING_DATA_TYPE): BookingSummaryT => {
     paymentStatus: t.status,
     fulfillmentStatus: t.isTicketConfirmed ? "CONFIRMED" : "PENDING",
     purchasedAt: new Date(t.transactedTime).toISOString(),
-    relevantDate: new Date(visit ?? t.transactedTime).toISOString(),
+    relevantDate: isPlainDay(visit) ? visit : new Date(visit ?? t.transactedTime).toISOString(),
     referenceNumber: t.transactionRefNumber,
     voucherDiscountAmount: 0,
     ticketDetail: {

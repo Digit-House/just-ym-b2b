@@ -429,7 +429,7 @@ const ContentTicketEdit = () => {
         name={o.name}
         published={o.isPublished}
         ticketTypeCount={types.length}
-        redeemInfo={redeemInfo(o)}
+        redeemInfo={redeemInfo(o, null)}
         open={isOpen}
         onToggle={() =>
           setOpenOpts((prev) => {

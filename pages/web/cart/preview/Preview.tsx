@@ -3,6 +3,7 @@ import { usePreview } from "./usePreview";
 import PageContainer from "@/components/PageContainer";
 import BackBtn from "@/components/BackBtn";
 import { format } from "date-fns";
+import { parseDay } from "@/lib/ticketDate";
 import {
   Table,
   TableBody,
@@ -680,7 +681,7 @@ const Preview = () => {
                     <TableCell>
                       <div className="flex flex-col">
                         <p className="text-sm text-[#314158]">
-                          {format(data.visitDate, "dd MMM yyyy")}
+                          {format(parseDay(data.visitDate), "dd MMM yyyy")}
                         </p>
                         {data.eventTime && (
                           <p className="text-xs text-gray-500">

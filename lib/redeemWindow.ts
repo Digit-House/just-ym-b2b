@@ -1,4 +1,4 @@
-import { formatUtcDate } from "@/lib/dateFormat";
+import { formatVenueDate } from "@/lib/ticketDate";
 
 export type RedeemPhase = "current" | "upcoming" | "ended";
 
@@ -51,9 +51,9 @@ export const redeemOrder = (options: RedeemFields[], now = Date.now()): number[]
     .map((x) => x.i);
 
 /** Collapsed-header props: phase pill plus the redeem window text. */
-export const redeemInfo = (o: RedeemFields, now = Date.now()) => {
+export const redeemInfo = (o: RedeemFields, offsetMin?: number | null, now = Date.now()) => {
   const phase = phaseOf(o, now);
-  const fmt = (d?: string | null) => (ms(d) === null ? "" : formatUtcDate(d as string, "dd MMM yyyy"));
+  const fmt = (d?: string | null) => formatVenueDate(d, offsetMin);
   const s = fmt(o.redeemStart);
   const e = fmt(o.redeemEnd);
   let text: string;

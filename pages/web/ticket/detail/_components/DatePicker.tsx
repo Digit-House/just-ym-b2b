@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
+import { closedDay, venueToday } from "@/lib/ticketDate";
 
 type Props = {
   selectedDate: Date;
@@ -23,7 +24,7 @@ const DatePicker = ({
   ticketDetail,
 }: Props) => {
   const [open, setOpen] = useState(false);
-  const today = new Date();
+  const today = venueToday(ticketDetail?.timezoneOffset);
   const [blockedDate, setBlockedDate] = React.useState<Date[]>([]);
   const [startDate2, setStartDate2] = React.useState<Date>(today);
   const [month, setMonth] = React.useState<Date>(selectedDate);
@@ -36,11 +37,7 @@ const DatePicker = ({
     if (!ticketDetail) return;
 
     const normalized =
-      ticketDetail.blockedDate?.map((item) => {
-        const d = new Date(item.date); // UTC date
-        // convert to local day (remove timezone)
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      }) ?? [];
+      ticketDetail.blockedDate?.map((item) => closedDay(item.date)) ?? [];
 
     setBlockedDate(normalized);
   }, [ticketDetail]);
@@ -50,7 +47,7 @@ const DatePicker = ({
     let date = today;
     if (ticketDetail.productOptions[0]?.advanceBooking?.day) {
       date = addDays(
-        selectedDate,
+        venueToday(ticketDetail.timezoneOffset),
         ticketDetail.productOptions[0]?.advanceBooking?.day
       );
     } else {
