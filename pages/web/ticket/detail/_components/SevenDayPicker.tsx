@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { addDays, format, isBefore, isSameDay } from "date-fns";
 import { ProductInfoT } from "@/types/product.type";
+import { closedDay, venueToday } from "@/lib/ticketDate";
 import DatePicker from "./DatePicker";
 
 type SevenDayPickerProps = {
@@ -14,12 +15,7 @@ const SevenDayPicker = ({
   setPickedDate,
   product,
 }: SevenDayPickerProps) => {
-  const today = new Date();
-  const todayLocal = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate()
-  );
+  const todayLocal = venueToday(product?.timezoneOffset);
 
   const [selectedDate, setSelectedDate] = useState<Date>(todayLocal);
   const [dayList, setDayList] = useState<Date[]>([]);
@@ -42,13 +38,7 @@ const SevenDayPicker = ({
 
   useEffect(() => {
     if (!product) return;
-    const normalized =
-      product.blockedDate?.map((item) => {
-        const d = new Date(item.date);
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      }) ?? [];
-
-    setBlockedDate(normalized);
+    setBlockedDate(product.blockedDate?.map((item) => closedDay(item.date)) ?? []);
   }, [product]);
 
   useEffect(() => {
@@ -63,11 +53,7 @@ const SevenDayPicker = ({
       );
     }
 
-    const normalizedBlocked =
-      product.blockedDate?.map((item) => {
-        const d = new Date(item.date);
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      }) ?? [];
+    const normalizedBlocked = product.blockedDate?.map((item) => closedDay(item.date)) ?? [];
 
     // Find the first available day (not blocked)
     let firstAvailable = startDay;

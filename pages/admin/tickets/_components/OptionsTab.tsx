@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import ReadOnly from "@/components/ReadOnly";
-import { formatUtcDate } from "@/lib/dateFormat";
+import { formatVenueDate } from "@/lib/ticketDate";
 import { redeemInfo, redeemOrder } from "@/lib/redeemWindow";
 import { OwnerTicketTypeBox, ReviewField, useLocked, useOwnerReview } from "@/components/OwnerReviewContext";
 import AttentionBadge from "@/components/ticket-fields/AttentionBadge";
@@ -201,7 +201,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                 published={option.isPublished}
                 ticketTypeCount={ticketTypeCount}
                 hasError={hasError}
-                redeemInfo={redeemInfo(option)}
+                redeemInfo={redeemInfo(option, watch("timezoneOffset"))}
                 open={isOpen}
                 onToggle={() => togglePackage(optionIndex)}
                 notice={notice.length ? <SupplierAttentionNotice items={notice} packageName={option.name || "Untitled package"} /> : undefined}
@@ -294,7 +294,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                           label="Redeem Start"
                           value={
                             option.redeemStart
-                              ? formatUtcDate(option.redeemStart)
+                              ? formatVenueDate(option.redeemStart, watch("timezoneOffset"), "dd MMM yyyy, HH:mm")
                               : "---"
                           }
                         />
@@ -303,7 +303,7 @@ const OptionsTab: React.FC<OptionsTabProps> = ({
                           label="Redeem End"
                           value={
                             option.redeemEnd
-                              ? formatUtcDate(option.redeemEnd)
+                              ? formatVenueDate(option.redeemEnd, watch("timezoneOffset"), "dd MMM yyyy, HH:mm")
                               : "---"
                           }
                         />

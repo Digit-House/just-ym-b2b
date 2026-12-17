@@ -121,6 +121,10 @@ query GetProductInfo($productId: String!,$includeRelated: Boolean) {
     thingsToNote_mm 
     thingsToNote
     timezoneOffset
+    blockedDate {
+      date
+      title
+    }
     updatedAt
     whatToExpect
     whatToExpect_mm

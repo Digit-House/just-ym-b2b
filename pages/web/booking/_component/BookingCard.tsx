@@ -25,6 +25,7 @@ import { HOTEL_IMAGE_PLACEHOLDER, resolveHotelImageUrl } from "@/graphql/hotel";
 import { preFixImg } from "@/util/initData";
 import { useUser } from "@/provider/UserProvider";
 import { getStatusStyles, paymentStatusLabel } from "@/lib/bookingFormat";
+import { parseDay } from "@/lib/ticketDate";
 import { ManualBookingChips, isManualLive } from "./ManualBookingChips";
 import SupplierStatusBadge from "./SupplierStatusBadge";
 import BookingFailedApology from "./BookingFailedApology";
@@ -78,8 +79,8 @@ const BookingCard = ({ data, cardCheck }: Props) => {
           parseISO(data.hotelDetail.checkout),
           "dd MMM yyyy",
         )}`
-      : `Check-in: ${format(parseISO(data.relevantDate), "dd MMM yyyy")}`
-    : `Visit: ${format(parseISO(data.relevantDate), "dd MMM yyyy")}`;
+      : `Check-in: ${format(parseDay(data.relevantDate), "dd MMM yyyy")}`
+    : `Visit: ${format(parseDay(data.relevantDate), "dd MMM yyyy")}`;
 
   const handleManage = () =>
     navigate(
