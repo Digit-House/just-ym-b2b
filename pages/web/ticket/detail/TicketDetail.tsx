@@ -28,6 +28,7 @@ const TicketDetail = () => {
     setPickedDate,
     optionLoading,
     productOptions,
+    soldOut,
     selectedProductOption,
     setSelectedProductOption,
     eventLoading,
@@ -83,9 +84,11 @@ const TicketDetail = () => {
           <div className="lg:col-span-4 flex flex-col gap-6">
             <h3 className="text-2xl font-bold text-gray-900">Package Info</h3>
             <SevenDayPicker
+              key={product.id}
               pickedDate={pickedDate}
               setPickedDate={setPickedDate}
               product={product}
+              soldOut={soldOut}
             />
             <ProductionOptionSelecter
               loading={optionLoading}
@@ -94,6 +97,7 @@ const TicketDetail = () => {
               setSelectedProductOption={setSelectedProductOption}
               pickedDate={pickedDate}
               isManual={product.requiresManualConfirmation}
+              soldOut={soldOut}
             />
           </div>
           <div className="lg:col-span-2 sticky top-20 z-10">

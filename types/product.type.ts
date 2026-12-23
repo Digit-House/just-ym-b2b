@@ -219,6 +219,14 @@ export interface BlockedDateT {
   title: string;
 }
 
+export type TicketDayStatus = "CLOSED" | "SOLD_OUT";
+
+export interface TicketCalendarT {
+  firstOpenDate: string | null;
+  isComplete: boolean; // false: some days are unknown; they are left out and stay clickable
+  unavailableDays: { date: string; status: TicketDayStatus }[];
+}
+
 export interface MediaFileT {
   extension: "jpeg" | "png" | null;
   isPublished: boolean | null;
