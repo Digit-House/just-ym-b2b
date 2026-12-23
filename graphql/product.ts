@@ -10,6 +10,7 @@ import {
   GET_ALL_PRODUCTS,
   GET_PRODUCT_INFO,
   GET_PRODUCT_OPTIONS,
+  GET_TICKET_CALENDAR,
   GET_TICKET_TYPE_EVENT_AVAILABLE,
   SEED_PRODUCT_MUTATION,
   SEED_PRODUCT_BY_COUNTRY_MUTATION,
@@ -27,6 +28,7 @@ import {
   ProductInfoResponse,
   ProductInfoT,
   ProductPositionT,
+  TicketCalendarT,
   TicketTypeEventAvailableResponse,
   UpdateProductPayloadT,
 } from "@/types/product.type";
@@ -204,6 +206,15 @@ export const getProductOptions = async (productId: string, date: string) => {
   } catch (err) {
     throw err;
   }
+};
+
+export const getTicketCalendar = async (productId: string, dateFrom: string, dateTo: string) => {
+  const res = await client.query<{ ticketCalendar: TicketCalendarT }>({
+    query: warpGql(GET_TICKET_CALENDAR),
+    variables: { data: { productId, dateFrom, dateTo } },
+    fetchPolicy: "no-cache",
+  });
+  return res.data.ticketCalendar;
 };
 
 export const getTicketTypeEventAvailable = async (

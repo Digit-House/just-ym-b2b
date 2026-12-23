@@ -10,10 +10,11 @@ import {
   SelectedProductOptionT,
 } from "@/types/product.type";
 import { format } from "date-fns";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { useCartStore } from "@/store/useCartStore";
 import { TICKET_TYPE_EVENT_AVAILABLE_DATA_TYPE } from "@/graphql/type-query/product";
+import { venueToday } from "@/lib/ticketDate";
 
 export const useTicketDetail = (id?: string) => {
   const [product, setProduct] = useState<ProductInfoT | null>(null);
@@ -21,10 +22,17 @@ export const useTicketDetail = (id?: string) => {
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({});
   const [activeTab, setActiveTab] = useState("highlights");
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
-  const [pickedDate, setPickedDate] = useState<Date>(new Date());
+  // The date picker picks the first bookable day once it knows the calendar;
+  // until it has picked for this ticket, no options are fetched.
+  const [picked, setPicked] = useState<{ id?: string; date: Date } | null>(null);
+  const datePicked = !!picked && picked.id === id;
+  const pickedDate = datePicked ? picked.date : venueToday(product?.timezoneOffset);
+  const setPickedDate = (date: Date) => setPicked({ id, date });
   const [loading, setLoading] = useState(false);
   const [optionLoading, setOptionLoading] = useState(false);
   const [productOptions, setProductOptions] = useState<ProductOptionT[]>([]);
+  const [soldOut, setSoldOut] = useState(false);
+  const latestOptions = useRef(0);
   const [selectedProductOption, setSelectedProductOption] =
     useState<SelectedProductOptionT | null>(null);
   const [eventLoading, setEventLoading] = useState(false);
@@ -32,13 +40,15 @@ export const useTicketDetail = (id?: string) => {
 
   useEffect(() => {
     if (!id) return;
+    setSelectedProductOption(null);
     fetchProduct(id);
   }, [id]);
 
+  const pickedTime = datePicked ? pickedDate.getTime() : null;
   useEffect(() => {
-    if (!id || !pickedDate) return;
+    if (!id || pickedTime === null) return;
     fetchProductOptions(id);
-  }, [id, pickedDate]);
+  }, [id, pickedTime]);
 
   useEffect(() => {
     if (!selectedProductOption) return;
@@ -77,21 +87,27 @@ export const useTicketDetail = (id?: string) => {
   };
 
   const fetchProductOptions = async (productId: string) => {
+    // Only the newest pick's answer may land; an older one can arrive later.
+    const request = ++latestOptions.current;
     setOptionLoading(true);
     setSelectedProductOption(null);
+    setSoldOut(false);
     try {
       const res = await getProductOptions(
         productId,
         toISODateLocal(pickedDate)
       );
+      if (request !== latestOptions.current) return;
       const result = res.productOptions.filter((item: any) =>
         [AVAILABILITY_ENUM.AVAILABLE, null].includes(item.availability)
       );
       setProductOptions(result);
+      setSoldOut(result.length === 0);
     } catch (err: any) {
+      if (request !== latestOptions.current) return;
       toast.error(err?.message || "Failed to load product");
     } finally {
-      setOptionLoading(false);
+      if (request === latestOptions.current) setOptionLoading(false);
     }
   };
 
@@ -167,9 +183,10 @@ export const useTicketDetail = (id?: string) => {
     prevMedia,
     pickedDate,
     setPickedDate,
-    optionLoading,
+    optionLoading: optionLoading || !datePicked,
     setOptionLoading,
     productOptions,
+    soldOut,
     setProductOptions,
     selectedProductOption,
     setSelectedProductOption,

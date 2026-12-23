@@ -170,6 +170,19 @@ query GetProductInfo($productId: String!,$includeRelated: Boolean) {
 }
 `;
 
+export const GET_TICKET_CALENDAR = `
+query TicketCalendar($data: TicketCalendarInput!) {
+  ticketCalendar(data: $data) {
+    firstOpenDate
+    isComplete
+    unavailableDays {
+      date
+      status
+    }
+  }
+}
+`;
+
 export const GET_PRODUCT_OPTIONS = `
 query Query($productId: String!, $date: String, $isPublished: Boolean) {
   getProductInfo(productId: $productId, date: $date, isPublished: $isPublished) {

@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import VariantSelecter from "./VariantSelecter";
 import { useUser } from "@/provider/UserProvider";
+import EmptyState from "@/components/EmptyState";
 import MascotLoader from "@/components/MascotLoader";
 import { toRichTextHtml } from "@/lib/richText";
 
@@ -27,6 +28,8 @@ type Props = {
   >;
   pickedDate: Date;
   isManual: boolean;
+  /** The picked date has no package left. */
+  soldOut: boolean;
 };
 
 const ProductionOptionSelecter = ({
@@ -36,6 +39,7 @@ const ProductionOptionSelecter = ({
   setSelectedProductOption,
   pickedDate,
   isManual,
+  soldOut,
 }: Props) => {
   const { user } = useUser();
   const [detailOpenId, setDetailOpenId] = useState<string | null>(null);
@@ -67,6 +71,14 @@ const ProductionOptionSelecter = ({
   return (
     <div className="w-full">
       <h5>What do you prefer?</h5>
+      {soldOut && (
+        <EmptyState
+          size={120}
+          className="mt-4 py-10 bg-white border border-gray-100 rounded-2xl"
+          title="No packages available"
+          description="This date is sold out. Please choose another date."
+        />
+      )}
       <div className="flex flex-col w-full gap-6 mt-4 overflow-x-scroll scrollbar-hide">
         {productOptions.map((item) => (
           <div
