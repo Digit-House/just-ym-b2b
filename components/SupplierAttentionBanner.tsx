@@ -1,11 +1,18 @@
 import { TriangleAlert } from "lucide-react";
-import { useSupplierAttentionItems } from "@/hooks/useSupplierAttentionItems";
+import { isRemovedTicket, useSupplierAttentionItems } from "@/hooks/useSupplierAttentionItems";
 import { useSupplierAttentionDismiss } from "@/hooks/useSupplierAttentionDismiss";
 import { SupplierAttentionItemT } from "@/types/supplierAttention.type";
 import { endedText, fmtDate, namesText, packageNames } from "@/lib/supplierAttention";
 
 /** What happened and the next step, per problem group. A removed ticket and a removed package read differently, so they are separate groups. */
-const GROUPS: { id: string; match: (i: SupplierAttentionItemT) => boolean; title: (items: SupplierAttentionItemT[], names: string) => string; next: string }[] = [
+const GROUPS: { id: string; match: (i: SupplierAttentionItemT) => boolean; title: (items: SupplierAttentionItemT[], names: string) => string; next: string; noDismiss?: boolean }[] = [
+  {
+    id: "removed-ticket",
+    match: isRemovedTicket,
+    title: (it) => `The supplier no longer has this ticket (since ${fmtDate(it[0].since)}), so it cannot be published.`,
+    next: "Next step: keep it unpublished. If the supplier has it again, press Refresh, then publish it.",
+    noDismiss: true,
+  },
   {
     id: "new",
     match: (i) => i.kind === "NEW_PACKAGE",
@@ -17,12 +24,6 @@ const GROUPS: { id: string; match: (i: SupplierAttentionItemT) => boolean; title
     match: (i) => i.kind === "COST_ABOVE_PRICE",
     title: (_, n) => `The supplier cost is above your price, so it was unpublished: ${n}`,
     next: "Next step: raise the price, then publish it.",
-  },
-  {
-    id: "removed-ticket",
-    match: (i) => i.kind === "REMOVED_BY_SUPPLIER" && !i.optionId,
-    title: (it) => `The supplier no longer has this ticket (since ${fmtDate(it[0].since)}).`,
-    next: "Next step: keep it unpublished, or publish it again if this is wrong.",
   },
   {
     id: "removed-package",
@@ -46,14 +47,16 @@ const Group = ({ g, items }: { g: (typeof GROUPS)[number]; items: SupplierAttent
         <p className="break-words font-medium text-red-900">{g.title(items, namesText(packageNames(items)))}</p>
         <p className="break-words text-red-800">{g.next}</p>
       </div>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => dismiss(items.map((i) => i.id))}
-        className="min-h-11 shrink-0 rounded-md border border-red-300 bg-white px-4 text-sm font-medium text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 sm:min-h-9"
-      >
-        {pending ? "Dismissing..." : items.length > 1 ? `Dismiss all ${items.length}` : "Dismiss"}
-      </button>
+      {!g.noDismiss && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => dismiss(items.map((i) => i.id))}
+          className="min-h-11 shrink-0 rounded-md border border-red-300 bg-white px-4 text-sm font-medium text-red-800 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 sm:min-h-9"
+        >
+          {pending ? "Dismissing..." : items.length > 1 ? `Dismiss all ${items.length}` : "Dismiss"}
+        </button>
+      )}
     </li>
   );
 };

@@ -17,6 +17,15 @@ query SupplierAttention($filter: SupplierAttentionFilterInput, $page: PageInput)
   }
 }
 `;
+const PRODUCT_ITEMS = `
+query SupplierAttentionOfProduct($productId: ID!) {
+  supplierAttention(filter: { productId: $productId, includeDismissed: true }, page: { page: 1, limit: 1 }) {
+    data {
+      items { id kind dismissed optionId optionName since tickets { name cost sell net } packageCount endedAt }
+    }
+  }
+}
+`;
 const COUNT = `query SupplierAttentionCount { supplierAttentionCount { products items } }`;
 const DISMISS = `mutation SetSupplierAttentionDismissed($ids: [ID!]!, $dismissed: Boolean!) {
   setSupplierAttentionDismissed(ids: $ids, dismissed: $dismissed) { products items }
@@ -31,6 +40,11 @@ const query = async <T>(q: string, variables: Record<string, unknown> = {}) =>
 /** Owner only. */
 export const getSupplierAttention = async (filter: SupplierAttentionFilterT, page: { page: number; limit: number }) =>
   (await query<{ supplierAttention: SupplierAttentionPagedT }>(LIST, { filter, page })).supplierAttention;
+
+/** Owner only. Every problem of one ticket that still exists, dismissed ones too. */
+export const getProductAttentionItems = async (productId: string) =>
+  (await query<{ supplierAttention: SupplierAttentionPagedT }>(PRODUCT_ITEMS, { productId })).supplierAttention.data[0]
+    ?.items ?? [];
 
 /** Owner only. */
 export const getSupplierAttentionCount = async () =>
