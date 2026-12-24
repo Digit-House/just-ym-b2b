@@ -18,6 +18,7 @@ import { useCategories } from "@/hooks/useCategories";
 import { useCountries } from "@/hooks/useCountries";
 import ImageUpload from "@/components/ImageUpload";
 import { useLocked } from "@/components/OwnerReviewContext";
+import { useRemovedBySupplier } from "@/hooks/useSupplierAttentionItems";
 import { LockKeyhole } from "lucide-react";
 import { preFixImg } from "@/util/initData";
 
@@ -47,8 +48,9 @@ type BasicInfoTabProps = {
 };
 
 const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
-  ({ control, errors, watch, imageRef }, ref) => {
+  ({ control, errors, watch, imageRef, initialValues }, ref) => {
     const locked = useLocked();
+    const removed = useRemovedBySupplier(initialValues && "id" in initialValues ? initialValues.id : undefined);
     // Fetch categories, countries and cities
     const { data: categoriesResponse } = useCategories({
       limit: 50,
@@ -638,7 +640,7 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
 
             <div
               className={`flex items-center space-x-3 p-3 rounded-lg ${
-                errors.isPublished
+                errors.isPublished || removed
                   ? "bg-red-50 border border-red-300"
                   : "bg-gray-50"
               }`}
@@ -651,6 +653,8 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
                     id="isPublished"
                     checked={field.value}
                     onCheckedChange={field.onChange}
+                    disabled={removed && !field.value}
+                    aria-describedby="isPublished-hint"
                   />
                 )}
               />
@@ -658,8 +662,8 @@ const BasicInfoTab = React.forwardRef<HTMLDivElement, BasicInfoTabProps>(
                 <Label htmlFor="isPublished" className="font-medium">
                   Published
                 </Label>
-                <p className="text-xs text-gray-500">
-                  Make ticket available to customers
+                <p id="isPublished-hint" className={`text-xs ${removed ? "font-medium text-red-700" : "text-gray-500"}`}>
+                  {removed ? "Removed by the supplier. It cannot be published." : "Make ticket available to customers"}
                 </p>
               </div>
             </div>

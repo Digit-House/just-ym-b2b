@@ -5,7 +5,8 @@ import { setSupplierAttentionDismissed } from "@/graphql/supplierAttention";
 import { notifySupplierAttentionChanged } from "@/hooks/useSupplierAttentionCount";
 import { getErrMsg } from "@/util/initData";
 
-const refresh = (qc: QueryClient) => {
+/** Reloads the problem lists and the menu count. */
+export const refreshSupplierAttention = (qc: QueryClient) => {
   void qc.invalidateQueries({ queryKey: ["supplierAttention"] });
   notifySupplierAttentionChanged();
 };
@@ -14,11 +15,11 @@ const refresh = (qc: QueryClient) => {
 const apply = async (qc: QueryClient, ids: string[], dismissed: boolean): Promise<void> => {
   try {
     await setSupplierAttentionDismissed(ids, dismissed);
-    refresh(qc);
+    refreshSupplierAttention(qc);
     if (dismissed) toast("Dismissed", { action: { label: "Undo", onClick: () => void apply(qc, ids, false) } });
     else toast.success("Restored");
   } catch (err) {
-    refresh(qc); // an earlier chunk may have gone through
+    refreshSupplierAttention(qc); // an earlier chunk may have gone through
     toast.error(getErrMsg(err as any, "message"));
   }
 };

@@ -5,6 +5,8 @@ export type SupplierAttentionTicketT = { name: string; cost: number; sell: numbe
 export type SupplierAttentionItemT = {
   id: string;
   kind: SupplierAttentionKind;
+  /** Only the edit page query asks for dismissed problems. */
+  dismissed?: boolean;
   optionId?: string | null;
   optionName?: string | null;
   since: string;

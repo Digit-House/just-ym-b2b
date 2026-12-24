@@ -28,6 +28,8 @@ import {
 } from "@/pages/content/_components/SupplierUpdatesPanel";
 import { updateProductContent } from "@/graphql/contentEditor";
 import SupplierAttentionBanner from "@/components/SupplierAttentionBanner";
+import { errorCode } from "@/graphql/contentEditorReview";
+import { refreshSupplierAttention } from "@/hooks/useSupplierAttentionDismiss";
 
 const AdminTicketEdit = () => {
   const [refresh, setRefresh] = useState(false);
@@ -128,6 +130,8 @@ const AdminTicketEdit = () => {
       navigate("/tickets");
     } catch (err) {
       toast.error(getErrMsg(err, "message"));
+      // Only the warning reloads: the unsaved edits stay in the form.
+      if (errorCode(err) === "REMOVED_BY_SUPPLIER") refreshSupplierAttention(qc);
     } finally {
      setTimeout(() => {
       setSubmitLoading(false);
@@ -154,6 +158,7 @@ const AdminTicketEdit = () => {
       }
     } catch (err) {
       toast.error(getErrMsg(err, "message"));
+      refreshSupplierAttention(qc); // the API may just have learned that the supplier removed this ticket
     } finally {
       setRefresh(false);
     }

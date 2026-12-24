@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ReviewStatusBadge from "@/components/ReviewStatusBadge";
 import { approveContentReview, errorCode, sendBackContentReview } from "@/graphql/contentEditorReview";
+import { useRemovedBySupplier } from "@/hooks/useSupplierAttentionItems";
 import { notifyReviewChanged } from "@/hooks/useReviewCount";
 import { getErrMsg } from "@/util/initData";
 import { invalidateTicketData } from "@/util/invalidateTicketData";
@@ -41,6 +42,7 @@ const ReviewActions = ({
 }) => {
   const qc = useQueryClient();
   const [open, setOpen] = useState<Kind | null>(null);
+  const removed = useRemovedBySupplier(productId);
 
   const act = useMutation({
     mutationFn: (k: Kind) => (k === "approve" ? approveContentReview(productId) : sendBackContentReview(productId)),
@@ -70,7 +72,7 @@ const ReviewActions = ({
       {status === "IN_PROGRESS" && submittedAt && <span className="text-sm text-amber-700">Sent back to editor</span>}
       {status === "READY_FOR_REVIEW" && (
         <>
-          <Button type="button" disabled={act.isPending} onClick={() => setOpen("approve")}>
+          <Button type="button" disabled={act.isPending || removed} onClick={() => setOpen("approve")}>
             Approve and publish
           </Button>
           <Button type="button" variant="outline" disabled={act.isPending} onClick={() => setOpen("sendBack")}>
