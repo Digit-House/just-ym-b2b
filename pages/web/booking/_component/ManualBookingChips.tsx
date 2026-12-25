@@ -7,7 +7,7 @@ type ManualFlags = {
   eTicketUrl?: string | null;
   status?: string | null; // transaction status
   supplierStatus?: string | null;
-  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held
+  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held, "REFUNDING" while a refund runs
 };
 
 const chip =
@@ -41,11 +41,18 @@ export const HeldLowCreditChip = () => (
   </span>
 );
 
+export const HeldRefundRunningChip = () => (
+  <span className={cn(chip, AMBER)} title="A refund was started and has no clear answer yet.">
+    Refund running
+  </span>
+);
+
 export const ManualBookingChips = ({ booking }: { booking: ManualFlags }) => {
   const step = manualStep(booking);
   return (
     <>
       {booking.holdReason === "LOW_CREDIT" && booking.status === "PAID" && <HeldLowCreditChip />}
+      {booking.holdReason === "REFUNDING" && booking.status === "PAID" && <HeldRefundRunningChip />}
       {booking.isManualHeld && (
         <span
           className={cn(chip, AMBER)}

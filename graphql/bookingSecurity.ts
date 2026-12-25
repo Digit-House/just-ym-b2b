@@ -6,6 +6,7 @@ import {
   GET_PAYMENT_REVIEWS,
   REJECT_PAYMENT_REVIEW,
   SET_BOOKING_SECURITY_LEVEL,
+  SET_OWNER_STEP_UP_REQUIRED,
 } from "./type-query/bookingSecurity";
 
 export type BookingSecurityLevelT = "NORMAL" | "HIGH" | "LOCKDOWN" | "PAUSED";
@@ -20,6 +21,7 @@ export type BookingSecurityStatusT = {
   level: BookingSecurityLevelT;
   updatedBy: string | null;
   updatedAt: string | null;
+  requireOwnerStepUp: boolean;
   suggestedLevel: BookingSecurityLevelT;
   warnings: {
     failed24h: number;
@@ -51,13 +53,22 @@ export const getBookingSecurityStatus = async () => {
   return res.data.bookingSecurityStatus as BookingSecurityStatusT;
 };
 
-export const setBookingSecurityLevel = async (level: BookingSecurityLevelT) => {
+export const setBookingSecurityLevel = async (level: BookingSecurityLevelT, stepUpCode?: string) => {
   const res: any = await client.mutate({
     mutation: warpGql(SET_BOOKING_SECURITY_LEVEL),
-    variables: { level },
+    variables: { level, stepUpCode },
     fetchPolicy: "no-cache",
   });
   return res.data.setBookingSecurityLevel as BookingSecurityStatusT;
+};
+
+export const setOwnerStepUpRequired = async (enabled: boolean, stepUpCode?: string) => {
+  const res: any = await client.mutate({
+    mutation: warpGql(SET_OWNER_STEP_UP_REQUIRED),
+    variables: { enabled, stepUpCode },
+    fetchPolicy: "no-cache",
+  });
+  return res.data.setOwnerStepUpRequired as BookingSecurityStatusT;
 };
 
 export const getPaymentReviews = async (status: PaymentReviewStatusT) => {
@@ -69,27 +80,22 @@ export const getPaymentReviews = async (status: PaymentReviewStatusT) => {
   return res.data.paymentReviews as PaymentReviewT[];
 };
 
-export const approvePaymentReview = async (id: string) => {
+export const approvePaymentReview = async (id: string, stepUpCode?: string) => {
   const res: any = await client.mutate({
     mutation: warpGql(APPROVE_PAYMENT_REVIEW),
-    variables: { id },
+    variables: { id, stepUpCode },
     fetchPolicy: "no-cache",
   });
   return res.data.approvePaymentReview as PaymentReviewT;
 };
 
-export const rejectPaymentReview = async (id: string) => {
+export const rejectPaymentReview = async (id: string, stepUpCode?: string) => {
   const res: any = await client.mutate({
     mutation: warpGql(REJECT_PAYMENT_REVIEW),
-    variables: { id },
+    variables: { id, stepUpCode },
     fetchPolicy: "no-cache",
   });
   return res.data.rejectPaymentReview as PaymentReviewT;
 };
 
-// Apollo 4 surfaces the GraphQL error code in extensions; fall back to the message.
-export const errorCode = (err: unknown): string => {
-  const e: any = err;
-  const code = e?.errors?.[0]?.extensions?.code ?? e?.graphQLErrors?.[0]?.extensions?.code;
-  return code ?? (err instanceof Error ? err.message : "");
-};
+export { errorCode } from "@/lib/stepUp";

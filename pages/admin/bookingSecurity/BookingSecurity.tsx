@@ -18,7 +18,12 @@ import {
   BookingSecurityStatusT,
   getBookingSecurityStatus,
   setBookingSecurityLevel,
+  setOwnerStepUpRequired,
 } from "@/graphql/bookingSecurity";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
+import { Switch } from "@/components/ui/switch";
+import { useUser } from "@/provider/UserProvider";
 
 const QUERY_KEY = ["booking-security-status"];
 
@@ -57,6 +62,8 @@ const suggestionReason = (s: BookingSecurityStatusT) => {
 
 const BookingSecurity = () => {
   const queryClient = useQueryClient();
+  const runWithStepUp = useStepUp();
+  const isOwner = useUser().user?.type === "OWNER";
   const { data, isLoading, isError, error } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: getBookingSecurityStatus,
@@ -65,14 +72,28 @@ const BookingSecurity = () => {
   const [target, setTarget] = useState<(typeof LEVELS)[number] | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (level: BookingSecurityLevelT) => setBookingSecurityLevel(level),
+    mutationFn: (level: BookingSecurityLevelT) =>
+      runWithStepUp((code) => setBookingSecurityLevel(level, code)),
     onSuccess: (res) => {
       queryClient.setQueryData(QUERY_KEY, res);
       toast.success(`Booking security level is now ${res.level}.`);
       setTarget(null);
     },
     onError: (err) => {
+      if (err instanceof StepUpCancelled) return setTarget(null);
       toast.error(err instanceof Error ? err.message : "Failed to change the level");
+    },
+  });
+
+  const stepUpMutation = useMutation({
+    mutationFn: (enabled: boolean) => runWithStepUp((code) => setOwnerStepUpRequired(enabled, code)),
+    onSuccess: (res) => {
+      queryClient.setQueryData(QUERY_KEY, res);
+      toast.success(res.requireOwnerStepUp ? "Code is now required." : "Code is no longer required.");
+    },
+    onError: (err) => {
+      if (err instanceof StepUpCancelled) return;
+      toast.error(err instanceof Error ? err.message : "Failed to change the setting");
     },
   });
 
@@ -132,6 +153,23 @@ const BookingSecurity = () => {
               </p>
             )}
           </div>
+
+          {isOwner && (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex items-center justify-between gap-4">
+              <label htmlFor="require-step-up">
+                <p className="font-semibold text-gray-900">Ask for a code on sensitive actions</p>
+                <p className="text-sm text-gray-600">
+                  Owners must enter a two-factor code for money, user, role and security changes.
+                </p>
+              </label>
+              <Switch
+                id="require-step-up"
+                checked={data.requireOwnerStepUp}
+                disabled={stepUpMutation.isPending}
+                onCheckedChange={(next) => stepUpMutation.mutate(next)}
+              />
+            </div>
+          )}
 
           <div className="grid gap-3">
             {LEVELS.map((l) => {

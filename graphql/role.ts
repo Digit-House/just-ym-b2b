@@ -14,10 +14,11 @@ export const getRoles = async (payload: RoleFilterT) => {
   });
 };
 
-export const postRole = async (payload: RoleFormValues) => {
+export const postRole = async (payload: RoleFormValues, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(CREATE_ROLE),
     variables: {
+      stepUpCode,
       data: {
         ...payload,
       },
@@ -25,11 +26,12 @@ export const postRole = async (payload: RoleFormValues) => {
   });
 };
 
-export const removeRole = async (id: string) => {
+export const removeRole = async (id: string, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(REMOVE_ROLE),
     variables: {
       removeRoleId: id,
+      stepUpCode,
     },
   });
 };

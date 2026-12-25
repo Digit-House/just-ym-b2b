@@ -30,6 +30,8 @@ import {
   PaymentReviewT,
   rejectPaymentReview,
 } from "@/graphql/bookingSecurity";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 const STATUSES: PaymentReviewStatusT[] = ["PENDING", "APPROVED", "REJECTED"];
 
@@ -53,6 +55,7 @@ const ErrorMessages: Record<string, string> = {
 
 const PaymentReview = () => {
   const queryClient = useQueryClient();
+  const runWithStepUp = useStepUp();
   const [status, setStatus] = useState<PaymentReviewStatusT>("PENDING");
   const [action, setAction] = useState<{ type: "approve" | "reject"; review: PaymentReviewT } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,16 +74,17 @@ const PaymentReview = () => {
     setBusy(true);
     try {
       if (action.type === "approve") {
-        await approvePaymentReview(action.review.id);
+        await runWithStepUp((code) => approvePaymentReview(action.review.id, code));
         toast.success("Payment approved and booking confirmed.");
       } else {
-        const res = await rejectPaymentReview(action.review.id);
+        const res = await runWithStepUp((code) => rejectPaymentReview(action.review.id, code));
         setRefundUrl(res.stripeDashboardUrl ?? action.review.stripeDashboardUrl);
         toast.success("Payment rejected.");
       }
       setAction(null);
       refresh();
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       const code = errorCode(err);
       toast.error(ErrorMessages[code] ?? (err instanceof Error ? err.message : "Action failed"));
       setAction(null);
