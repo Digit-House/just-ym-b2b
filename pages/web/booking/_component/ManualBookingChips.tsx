@@ -35,9 +35,9 @@ const RED = "bg-red-50 text-red-700 border-red-200";
 export const HeldLowCreditChip = () => (
   <span
     className={cn(chip, RED)}
-    title="Paid, but not sent to the supplier because supplier credit was low."
+    title="Paid, but not confirmed by the supplier: low credit, or no confirmation in time."
   >
-    Held: low credit
+    On hold
   </span>
 );
 

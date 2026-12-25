@@ -163,7 +163,7 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, ho
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              {action === "resume" && `Book ${reference} with the supplier now. Make sure supplier credit has been topped up.`}
+              {action === "resume" && `Book ${reference} with the supplier now. Make sure there is enough supplier credit.`}
               {action === "refund" && !manualStep && `The full amount, ${total}, is returned to the customer and booking ${reference} is cancelled.`}
               {action === "refund" && manualStep &&
                 (confirmOnly
