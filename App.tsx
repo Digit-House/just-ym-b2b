@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { UserProvider } from "./provider/UserProvider";
+import { StepUpProvider } from "@/provider/StepUpProvider";
 import { useEffect } from "react";
 
 import AuthLayout from "./layouts/AuthLayout";
@@ -81,6 +82,7 @@ const App = () => {
   return (
     <UserProvider>
       <Router>
+        <StepUpProvider>
         <ErrorRedirectHandler />
         <Routes>
           {/* 🔓 Public */}
@@ -163,6 +165,7 @@ const App = () => {
           {/* fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </StepUpProvider>
       </Router>
     </UserProvider>
   );

@@ -27,8 +27,11 @@ import {
 import { Button } from "@/components/ui/button";
 import DeleteModal from "@/components/DeleteModal";
 import MascotLoader from "@/components/MascotLoader";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 const PaymentMethods = () => {
+  const runWithStepUp = useStepUp();
   const [loading, setLoading] = useState(false);
   const [paymentData, setPaymentData] = useState<PaymentMethodT[]>([]);
   const [isActive, setIsActive] = useState<boolean | null>(null);
@@ -66,13 +69,14 @@ const PaymentMethods = () => {
   const handleCreatePaymentMethod = async (value: PaymentMethodFormValues) => {
     try {
       setLoading(true);
-      await postPaymentMethod(value);
+      await runWithStepUp((code) => postPaymentMethod(value, code));
       toast.success("Successfully Created !");
       closeModal();
       setTimeout(() => {
         setFetchAgain((prev) => !prev);
       }, 2000);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);
@@ -82,13 +86,14 @@ const PaymentMethods = () => {
   const handleEditPaymentMethod = async (value: PaymentMethodFormValues) => {
     try {
       setLoading(true);
-      await putPaymentMethod(value);
+      await runWithStepUp((code) => putPaymentMethod(value, code));
       toast.success("Successfully Updated !");
       closeModal();
       setTimeout(() => {
         setFetchAgain((prev) => !prev);
       }, 2000);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);
@@ -98,13 +103,14 @@ const PaymentMethods = () => {
   const handleDeleteRole = async (id: string) => {
     try {
       setLoading(true);
-      await removePaymentMethod(id);
+      await runWithStepUp((code) => removePaymentMethod(id, code));
       toast.success("Successfully Deleted !");
       closeModal();
       setTimeout(() => {
         setFetchAgain((prev) => !prev);
       }, 2000);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);
@@ -292,6 +298,8 @@ const PaymentMethods = () => {
             setDeleteModal(false);
           }}
           onConfirm={() => {
+            // Close first so a second click cannot send the delete twice.
+            setDeleteModal(false);
             handleDeleteRole(modalState.paymentMethod.id);
           }}
         />

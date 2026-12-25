@@ -57,6 +57,7 @@ import BookingFailedApology from "@/pages/web/booking/_component/BookingFailedAp
 import MascotLoader from "@/components/MascotLoader";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import HeldBookingActions from "@/pages/web/booking/_component/HeldBookingActions";
+import TicketLockPanel from "@/pages/web/booking/_component/TicketLockPanel";
 import PdfPageEditor from "./_components/PdfPageEditor";
 import {
   MAX_VOUCHER_BYTES,
@@ -416,16 +417,23 @@ const Preview = () => {
                   </div>
                 )}
               </div>
-              {isOwner && bookingDetail.holdReason === "LOW_CREDIT" && bookingDetail.status === "PAID" && (
+              {isOwner && (
+                <TicketLockPanel key={bookingDetail.id} bookingId={bookingDetail.id} kind="TICKET" />
+              )}
+              {isOwner && (bookingDetail.holdReason === "LOW_CREDIT" || bookingDetail.holdReason === "REFUNDING") && bookingDetail.status === "PAID" && (
                 <div className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
-                  <p className="text-sm text-amber-800">
-                    Held: low credit. Paid, but not sent to the supplier. Top up, then Resume, or Refund the customer.
-                  </p>
+                  {bookingDetail.holdReason === "LOW_CREDIT" && (
+                    <p className="text-sm text-amber-800">
+                      Held: low credit. Paid, but not sent to the supplier. Top up, then Resume, or Refund the customer.
+                    </p>
+                  )}
                   <HeldBookingActions
                     transactionId={bookingDetail.id}
                     reference={bookingDetail.transactionRefNumber}
                     amount={bookingDetail.transactedAmount}
                     currencyCode={bookingDetail.currencyCode}
+                    holdReason={bookingDetail.holdReason}
+                    paymentMethod={bookingDetail.paymentMethod}
                     onDone={() => id && void refetchBookingDetail(id)}
                   />
                 </div>

@@ -15,6 +15,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { refundHeldBooking, resumeHeldBooking } from "@/graphql/booking";
 import { notifyLowCreditHoldChanged } from "@/hooks/useLowCreditHoldCount";
 import { formatPrice, formatRefundAmount } from "@/lib/bookingFormat";
+import { heldActions } from "@/lib/heldBooking";
 import { useUser } from "@/provider/UserProvider";
 import { getErrMsg } from "@/util/initData";
 
@@ -23,6 +24,8 @@ type Props = {
   reference: string;
   amount: number | string;
   currencyCode?: string | null;
+  holdReason?: string | null;
+  paymentMethod?: string | null;
   /** Runs after a successful Resume or Refund (and when the booking turned out to be no longer held). */
   onDone: () => void;
 };
@@ -31,8 +34,8 @@ type Action = "resume" | "refund";
 
 const REASON_MAX = 500;
 
-/** Resume / Refund buttons for a booking held for low supplier credit (OWNER only; callers gate). */
-const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, onDone }: Props) => {
+/** Actions for a held booking: Resume / Refund, or settle a refund with no clear answer (OWNER only; callers gate). */
+const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, holdReason, paymentMethod, onDone }: Props) => {
   const { user } = useUser();
   const [action, setAction] = useState<Action | null>(null);
   const [code, setCode] = useState("");
@@ -41,6 +44,10 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The list is refreshed on close: refreshing now would reload the booking page and drop this dialog.
+  const [stale, setStale] = useState(false);
+  const actions = heldActions(holdReason, paymentMethod);
+  const confirmOnly = actions === "confirm-manual";
 
   const askCode = !!user?.twoFactorEnabled || needCode;
   const total = formatPrice(amount, currencyCode);
@@ -52,13 +59,18 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
     setManualStep(false);
     setReason("");
     setError(null);
+    // A running refund only has the manual confirmation step.
+    if (confirmOnly) setManualStep(true);
   };
   const close = () => {
-    if (!busy) setAction(null);
+    if (busy) return;
+    if (stale) return refreshOnly();
+    setAction(null);
   };
   const finish = (msg: string) => {
     toast.success(msg);
     setAction(null);
+    setStale(false);
     notifyLowCreditHoldChanged();
     onDone();
   };
@@ -66,6 +78,7 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
   // Closes the dialog and refreshes the list/detail without claiming success.
   const refreshOnly = () => {
     setAction(null);
+    setStale(false);
     notifyLowCreditHoldChanged();
     onDone();
   };
@@ -84,14 +97,15 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
         if (res.status === "REFUNDED") {
           finish(`Booking ${reference} refunded: ${formatRefundAmount(res.refundedAmount ?? amount, res.refundedCurrency ?? currencyCode)}`);
         } else if (res.status === "REFUND_IN_PROGRESS") {
-          toast.info("This refund is still running. Check again in a minute.");
+          toast.info(res.message || "This refund is still running. Check again in a minute.");
           refreshOnly();
-        } else if (!manualStep) {
+        } else {
           // The step-up code was spent on this call (2FA is one-time); the confirm call needs a new one.
           setCode("");
           setManualStep(true);
+          setStale(true);
+          setError(res.message || "The payment is not refunded yet. Refund it in the AYA Merchant Portal first.");
         }
-        else setError(res.message || "The payment is not refunded yet. Refund it in the AYA Merchant Portal first.");
       }
     } catch (err) {
       const c = String(getErrMsg(err as any, "code") ?? "");
@@ -120,17 +134,29 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
     }
   };
 
-  const title = action === "resume" ? "Resume this booking?" : manualStep ? "Refund in the AYA Merchant Portal" : "Refund this booking?";
+  if (actions === "wait") {
+    return <p className="text-sm text-amber-800">The refund is running. This updates by itself.</p>;
+  }
+
+  const title = action === "resume" ? "Resume this booking?" : confirmOnly ? "Confirm manual refund" : manualStep ? "Refund in the AYA Merchant Portal" : "Refund this booking?";
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={() => open("resume")}>
-          Resume
-        </Button>
-        <Button type="button" size="sm" variant="destructive-outline" disabled={busy} onClick={() => open("refund")}>
-          Refund
-        </Button>
+        {confirmOnly ? (
+          <Button type="button" size="sm" variant="destructive-outline" disabled={busy} onClick={() => open("refund")}>
+            Confirm manual refund
+          </Button>
+        ) : (
+          <>
+            <Button type="button" size="sm" disabled={busy} onClick={() => open("resume")}>
+              Resume
+            </Button>
+            <Button type="button" size="sm" variant="destructive-outline" disabled={busy} onClick={() => open("refund")}>
+              Refund
+            </Button>
+          </>
+        )}
       </div>
       <Dialog open={!!action} onOpenChange={(o) => !o && close()}>
         <DialogContent showCloseButton={!busy} onInteractOutside={(e) => busy && e.preventDefault()}>
@@ -139,7 +165,10 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
             <DialogDescription>
               {action === "resume" && `Book ${reference} with the supplier now. Make sure supplier credit has been topped up.`}
               {action === "refund" && !manualStep && `The full amount, ${total}, is returned to the customer and booking ${reference} is cancelled.`}
-              {action === "refund" && manualStep && "Refund this payment in the AYA Merchant Portal first. Done?"}
+              {action === "refund" && manualStep &&
+                (confirmOnly
+                  ? "The payment provider gave no clear answer. Check the payment portal first. Confirm only when the money is refunded there."
+                  : "Refund this payment in the AYA Merchant Portal first. Done?")}
             </DialogDescription>
           </DialogHeader>
           {action === "refund" && !manualStep && (
@@ -189,7 +218,7 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
               onClick={() => void run()}
             >
               {busy && <ButtonSpinner />}
-              {action === "resume" ? "Resume booking" : manualStep ? "Done, refund now" : `Refund ${total}`}
+              {action === "resume" ? "Resume booking" : confirmOnly ? "Confirm manual refund" : manualStep ? "Done, refund now" : `Refund ${total}`}
             </Button>
           </DialogFooter>
         </DialogContent>

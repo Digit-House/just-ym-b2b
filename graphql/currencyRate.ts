@@ -12,10 +12,11 @@ export const getCurrencyRate = async () => {
   });
 };
 
-export const updateCurrencyRate = async (mmk: number) => {
+export const updateCurrencyRate = async (mmk: number, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(UPDATE_CURRENCY_RATE),
     variables: {
+      stepUpCode,
       input: {
         mmk: mmk,
       },

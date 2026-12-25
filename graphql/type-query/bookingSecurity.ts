@@ -16,6 +16,7 @@ const STATUS_FIELDS = `
   level
   updatedBy
   updatedAt
+  requireOwnerStepUp
   suggestedLevel
   warnings {
     failed24h
@@ -35,8 +36,14 @@ query BookingSecurityStatus {
 `;
 
 export const SET_BOOKING_SECURITY_LEVEL = `
-mutation SetBookingSecurityLevel($level: BookingSecurityLevel!) {
-  setBookingSecurityLevel(level: $level) {${STATUS_FIELDS}}
+mutation SetBookingSecurityLevel($level: BookingSecurityLevel!, $stepUpCode: String) {
+  setBookingSecurityLevel(level: $level, stepUpCode: $stepUpCode) {${STATUS_FIELDS}}
+}
+`;
+
+export const SET_OWNER_STEP_UP_REQUIRED = `
+mutation SetOwnerStepUpRequired($enabled: Boolean!, $stepUpCode: String) {
+  setOwnerStepUpRequired(enabled: $enabled, stepUpCode: $stepUpCode) {${STATUS_FIELDS}}
 }
 `;
 
@@ -47,13 +54,13 @@ query PaymentReviews($status: PaymentReviewStatus) {
 `;
 
 export const APPROVE_PAYMENT_REVIEW = `
-mutation ApprovePaymentReview($id: ID!) {
-  approvePaymentReview(id: $id) {${REVIEW_FIELDS}}
+mutation ApprovePaymentReview($id: ID!, $stepUpCode: String) {
+  approvePaymentReview(id: $id, stepUpCode: $stepUpCode) {${REVIEW_FIELDS}}
 }
 `;
 
 export const REJECT_PAYMENT_REVIEW = `
-mutation RejectPaymentReview($id: ID!) {
-  rejectPaymentReview(id: $id) {${REVIEW_FIELDS}}
+mutation RejectPaymentReview($id: ID!, $stepUpCode: String) {
+  rejectPaymentReview(id: $id, stepUpCode: $stepUpCode) {${REVIEW_FIELDS}}
 }
 `;

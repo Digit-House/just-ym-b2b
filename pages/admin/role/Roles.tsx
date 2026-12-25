@@ -18,8 +18,11 @@ import { RoleFormValues } from "@/types/schema/roleSchema";
 import { Button } from "@/components/ui/button";
 import DeleteModal from "@/components/DeleteModal";
 import MascotLoader from "@/components/MascotLoader";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 const Roles = () => {
+  const runWithStepUp = useStepUp();
   const [data, setData] = useState<RoleT[]>([]);
   const [resellerOptions, setResellerOptions] = useState<
     { label: string; value: string }[]
@@ -96,13 +99,14 @@ const Roles = () => {
   const handleCreateRole = async (value: RoleFormValues) => {
     try {
       setLoading(true);
-      await postRole(value);
+      await runWithStepUp((code) => postRole(value, code));
       toast.success("Successfully Created !");
       closeModal();
       setTimeout(() => {
         setFetchAgain((prev) => !prev);
       }, 2000);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);
@@ -112,13 +116,14 @@ const Roles = () => {
   const handleDeleteRole = async (id: string) => {
     try {
       setLoading(true);
-      await removeRole(id);
+      await runWithStepUp((code) => removeRole(id, code));
       toast.success("Successfully Deleted !");
       closeModal();
       setTimeout(() => {
         setFetchAgain((prev) => !prev);
       }, 2000);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);
@@ -270,6 +275,8 @@ const Roles = () => {
             setDeleteModal(false);
           }}
           onConfirm={() => {
+            // Close first so a second click cannot send the delete twice.
+            setDeleteModal(false);
             handleDeleteRole(modalState.role.id);
           }}
         />

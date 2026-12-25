@@ -15,9 +15,11 @@ import { useUser } from "@/provider/UserProvider";
 import DeleteModal from "@/components/DeleteModal";
 import PageContainer from "@/components/PageContainer";
 import PageHeader from "@/components/PageHeader";
+import { useStepUp } from "@/provider/StepUpProvider";
 
 const UsersManagement = () => {
   const { user } = useUser();
+  const runWithStepUp = useStepUp();
   const [userRoles, setUserRoles] = useState<UserManagementT[]>([]);
   const [pageSize, setPageSize] = useState(10);
   const [total, setTotal] = useState(0);
@@ -98,7 +100,7 @@ const UsersManagement = () => {
   const createUser = async (data: UserFormValues) => {
     try {
       setSubmitLoading(true);
-      await postUser(data);
+      await runWithStepUp((code) => postUser(data, code));
       toast.success("User created successfully");
       setIsFetching((prev) => !prev);
       setModalState({ mode: null, user: null });
@@ -112,7 +114,7 @@ const UsersManagement = () => {
   const editUser = async (data: UserFormValues) => {
     try{
       setSubmitLoading(true);
-      await updateUser(data,modalState.user?.id as string);
+      await runWithStepUp((code) => updateUser(data, modalState.user?.id as string, code));
       toast.success("User updated successfully");
       setIsFetching((prev) => !prev);
       setModalState({ mode: null, user: null });

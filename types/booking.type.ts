@@ -72,7 +72,7 @@ export type MY_BOOKING_DATA_TYPE = {
   alternateEmail: string;
   requiresManualConfirm: boolean;
   isManualHeld?: boolean | null; // OWNER-only
-  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held
+  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held, "REFUNDING" while a refund runs
   heldAt?: string | null; // OWNER-only
   refundedAt?: string | null;
   refundedAmount?: number | null;

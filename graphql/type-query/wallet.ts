@@ -68,8 +68,8 @@ query FindAllTopUpHistory($data: TopUpPagedParams!) {
 }`;
 
 export const ADMIN_TOPUP= `
-mutation TopUpGTBalance($data: TopupGTInput!) {
-  topUpGTBalance(data: $data) {
+mutation TopUpGTBalance($data: TopupGTInput!, $stepUpCode: String) {
+  topUpGTBalance(data: $data, stepUpCode: $stepUpCode) {
     message
     status
   }
@@ -147,8 +147,8 @@ mutation TopUp($data: TopUpInput!) {
 `;
 
 export const CONFIRM_TOPUP = `
-mutation ConfirmTopUp($data: ConfirmTopUpInput!) {
-  confirmTopUp(data: $data) {
+mutation ConfirmTopUp($data: ConfirmTopUpInput!, $stepUpCode: String) {
+  confirmTopUp(data: $data, stepUpCode: $stepUpCode) {
     message
     status
   }

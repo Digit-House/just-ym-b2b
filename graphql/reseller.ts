@@ -17,10 +17,11 @@ export const getResellers = async (payload: ResellerFilterT) => {
   });
 };
 
-export const createReseller = async (payload: CreateResellerPayloadT) => {
+export const createReseller = async (payload: CreateResellerPayloadT, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(CREATE_RESELLER),
     variables: {
+      stepUpCode,
       data: {
         name: payload.name,
         credit: {
