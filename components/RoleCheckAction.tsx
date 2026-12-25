@@ -9,7 +9,7 @@ type Props = {
 const RoleCheckAction = ({ isAllowed = false, children, infoNode }: Props) => {
   const { user } = useUser();
 
-  if (!["ADMIN", "RESELLER"].includes(user.roles[0].name) && !isAllowed) {
+  if (!["ADMIN", "RESELLER"].includes(user.roles?.[0]?.name) && !isAllowed) {
     return infoNode ? infoNode : null;
   }
 

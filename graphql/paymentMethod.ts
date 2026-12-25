@@ -20,10 +20,11 @@ export const getPaymentMethods = async (activeOnly: boolean,type:PaymentMethodTy
   });
 };
 
-export const postPaymentMethod = async (data: PaymentMethodFormValues) => {
+export const postPaymentMethod = async (data: PaymentMethodFormValues, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(CREATE_PAYMENT_METHOD),
     variables: {
+      stepUpCode,
       input: {
         accountName: data.accountName,
         accountNumber: data.accountNumber,
@@ -41,10 +42,11 @@ export const postPaymentMethod = async (data: PaymentMethodFormValues) => {
   });
 };
 
-export const putPaymentMethod = async (data: PaymentMethodFormValues) => {
+export const putPaymentMethod = async (data: PaymentMethodFormValues, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(UPDATE_PAYMENT_METHOD),
     variables: {
+      stepUpCode,
       input: {
         accountName: data.accountName,
         accountNumber: data.accountNumber,
@@ -64,11 +66,12 @@ export const putPaymentMethod = async (data: PaymentMethodFormValues) => {
   });
 };
 
-export const removePaymentMethod = async (id: string) => {
+export const removePaymentMethod = async (id: string, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(DELETE_PAYMENT_METHOD),
     variables: {
       removePaymentMethodId: id,
+      stepUpCode,
     },
   });
 };

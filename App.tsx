@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { UserProvider } from "./provider/UserProvider";
+import { StepUpProvider } from "@/provider/StepUpProvider";
 import { useEffect } from "react";
 
 import AuthLayout from "./layouts/AuthLayout";
@@ -49,6 +50,8 @@ import CurrencyRate from "./pages/admin/currencyRate/CurrencyRate";
 import PushNotification from "./pages/admin/pushNotification/PushNotification";
 import HotelMarkup from "./pages/admin/hotelMarkup/HotelMarkup";
 import BookingSettings from "./pages/admin/bookingSettings/BookingSettings";
+import BookingSecurity from "./pages/admin/bookingSecurity/BookingSecurity";
+import PaymentReview from "./pages/admin/paymentReview/PaymentReview";
 import Checkout from "./pages/web/cart/checkout/Checkout";
 import Preview from "./pages/web/cart/preview/Preview";
 import Vouchers from "./pages/admin/vouchers/Vouchers";
@@ -78,6 +81,7 @@ const App = () => {
   return (
     <UserProvider>
       <Router>
+        <StepUpProvider>
         <ErrorRedirectHandler />
         <Routes>
           {/* 🔓 Public */}
@@ -132,6 +136,8 @@ const App = () => {
               <Route path="currencyRate" element={<CurrencyRate />} />
               <Route path="hotelMarkup" element={<HotelMarkup />} />
               <Route path="bookingSettings" element={<BookingSettings />} />
+              <Route path="bookingSecurity" element={<BookingSecurity />} />
+              <Route path="paymentReview" element={<PaymentReview />} />
               <Route path="pushNotification" element={<PushNotification />} />
              
               <Route path="vouchers" element={<Vouchers />} />
@@ -157,6 +163,7 @@ const App = () => {
           {/* fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </StepUpProvider>
       </Router>
     </UserProvider>
   );
