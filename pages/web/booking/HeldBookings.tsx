@@ -50,7 +50,7 @@ const HeldBookings = () => {
     <PageContainer>
       <PageHeader
         title="Held bookings"
-        des="Paid bookings not sent to the supplier because supplier credit was low. Top up, then Resume, or Refund."
+        des="Paid bookings the supplier did not confirm: our credit was low, or no confirmation in time. Check the credit, then Resume, or Refund."
       />
       {!isOwner ? (
         <NotFoundComponent message="Owner access only" />

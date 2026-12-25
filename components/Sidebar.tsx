@@ -191,7 +191,7 @@ const Sidebar = () => {
                   <NavLink
                     to="/bookings/held"
                     aria-label={`Held bookings, ${lowCreditHoldCount} ${lowCreditHoldCount === 1 ? "booking" : "bookings"}`}
-                    title="Paid bookings not sent to the supplier because supplier credit was low."
+                    title="Paid bookings the supplier did not confirm"
                     className={({ isActive: on }) =>
                       `ml-10 mb-2 mr-2 flex min-h-11 items-center justify-between rounded-md px-2 py-1 text-sm lg:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 ${
                         on ? "bg-indigo-100 font-semibold text-indigo-700" : "text-gray-600 hover:bg-gray-100"

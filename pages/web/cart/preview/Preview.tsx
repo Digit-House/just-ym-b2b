@@ -424,7 +424,7 @@ const Preview = () => {
                 <div className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
                   {bookingDetail.holdReason === "LOW_CREDIT" && (
                     <p className="text-sm text-amber-800">
-                      Held: low credit. Paid, but not sent to the supplier. Top up, then Resume, or Refund the customer.
+                      On hold. Paid, but not confirmed by the supplier: low credit, or no confirmation in time. Check the credit, then Resume, or Refund the customer.
                     </p>
                   )}
                   <HeldBookingActions
