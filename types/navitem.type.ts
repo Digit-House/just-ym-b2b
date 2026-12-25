@@ -14,8 +14,11 @@ import {
   Hotel,
   LayoutGrid,
   Percent,
+  ShieldAlert,
+  ClipboardCheck,
   Settings,
   Ticket,
+  TrendingUp,
   UserPlus,
   UserRoundCog,
   Users2,
@@ -37,6 +40,12 @@ export const NAV_CONFIG: NavItem[] = [
     path: "/",
     icon: BarChart3,
     types: "ALL",
+  },
+  {
+    label: "Insights",
+    path: "/insights",
+    icon: TrendingUp,
+    types: ["OWNER"],
   },
   {
     label: "Categories",
@@ -120,6 +129,18 @@ export const NAV_CONFIG: NavItem[] = [
     label: "Booking Settings",
     path: "/bookingSettings",
     icon: Settings,
+    types: ["OWNER"],
+  },
+  {
+    label: "Booking security",
+    path: "/bookingSecurity",
+    icon: ShieldAlert,
+    types: ["OWNER"],
+  },
+  {
+    label: "Payment review",
+    path: "/paymentReview",
+    icon: ClipboardCheck,
     types: ["OWNER"],
   },
   {

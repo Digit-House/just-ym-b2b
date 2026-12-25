@@ -29,6 +29,7 @@ import {
   resolveHotelVoucherUrl,
 } from "@/graphql/hotel";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import TicketLockPanel from "@/pages/web/booking/_component/TicketLockPanel";
 
 const STAMP_STYLES: Record<string, string> = {
   PAID: "border-red-700 text-red-700",
@@ -60,11 +61,14 @@ type Props = {
   // and the My Bookings hotel detail (back to the bookings list).
   backRoute?: string;
   backTitle?: string;
+  /** Detail page only: the OWNER ticket lock panel. */
+  showTicketLock?: boolean;
 };
 
 const HotelBookingConfirmation = ({
   backRoute = "/hotels",
   backTitle = "Back to Hotels",
+  showTicketLock = false,
 }: Props) => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -175,6 +179,8 @@ const HotelBookingConfirmation = ({
       <BackBtn route={backRoute} title={backTitle} />
 
       <div className="flex flex-col gap-8 w-full py-4">
+        {showTicketLock && <TicketLockPanel key={r.id} bookingId={r.id} kind="HOTEL" />}
+
         {/* Header: voucher id & download */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex flex-col gap-1">

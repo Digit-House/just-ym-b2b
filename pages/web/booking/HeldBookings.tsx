@@ -12,7 +12,7 @@ import { fetchHeldBookings } from "@/graphql/booking";
 import { formatPrice } from "@/lib/bookingFormat";
 import { useUser } from "@/provider/UserProvider";
 import HeldBookingActions from "./_component/HeldBookingActions";
-import { HeldLowCreditChip } from "./_component/ManualBookingChips";
+import { HeldLowCreditChip, HeldRefundRunningChip } from "./_component/ManualBookingChips";
 
 const methodLabel = (m?: string | null) => {
   const v = (m ?? "").toUpperCase();
@@ -50,7 +50,7 @@ const HeldBookings = () => {
     <PageContainer>
       <PageHeader
         title="Held bookings"
-        des="Paid bookings not sent to the supplier because supplier credit was low. Top up, then Resume, or Refund."
+        des="Paid bookings the supplier did not confirm: our credit was low, or no confirmation in time. Check the credit, then Resume, or Refund."
       />
       {!isOwner ? (
         <NotFoundComponent message="Owner access only" />
@@ -74,7 +74,7 @@ const HeldBookings = () => {
                   <Link to={`/cart/preview/${b.id}`} className="font-semibold text-indigo-600 hover:underline">
                     {b.transactionRefNumber}
                   </Link>
-                  <HeldLowCreditChip />
+                  {b.holdReason === "REFUNDING" ? <HeldRefundRunningChip /> : <HeldLowCreditChip />}
                 </div>
                 <span className="text-base font-medium text-gray-900">{b.bookingTickets?.[0]?.productName ?? "-"}</span>
                 <span>Customer: {b.customerName || b.guestName || b.email || "-"}</span>
@@ -88,6 +88,8 @@ const HeldBookings = () => {
                 reference={b.transactionRefNumber}
                 amount={b.transactedAmount}
                 currencyCode={b.currencyCode}
+                holdReason={b.holdReason}
+                paymentMethod={b.paymentMethod}
                 onDone={() => void refetch()}
               />
             </li>

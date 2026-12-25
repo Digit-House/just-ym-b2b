@@ -7,3 +7,4 @@
 | change-review-view-build.md | Build facts for the change review view: components, compare, sidebar, navigation and scroll spy. | 2026-12-09 |
 | voice-typing.md | Voice typing on ticket edit fields: in-browser Burmese model, English via browser speech, opt-in. | 2026-12-16 |
 | ticket-calendar.md | Ticket calendar: closed/sold-out days disabled; strip opens on first open day of two loaded months | 2026-12-23 |
+| insights.md | Owner page: revenue, tickets, searches and payment success against the period before; needs the API first | 2026-12-25 |

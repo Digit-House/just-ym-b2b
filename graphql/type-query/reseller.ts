@@ -27,8 +27,8 @@ query FindAllResellers($params: ResellerFindAllParam!) {
 `;
 
 export const CREATE_RESELLER = `
-mutation CreateReseller($data: ResellerCreateInputDTO!) {
-  createReseller(data: $data) {
+mutation CreateReseller($data: ResellerCreateInputDTO!, $stepUpCode: String) {
+  createReseller(data: $data, stepUpCode: $stepUpCode) {
     id
   }
 }

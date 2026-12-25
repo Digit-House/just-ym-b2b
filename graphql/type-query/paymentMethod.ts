@@ -20,24 +20,24 @@ query PaymentMethods($activeOnly: Boolean) {
 `;
 
 export const CREATE_PAYMENT_METHOD = `
-mutation CreatePaymentMethod($input: PaymentMethodCreateInput!) {
-  createPaymentMethod(input: $input) {
+mutation CreatePaymentMethod($input: PaymentMethodCreateInput!, $stepUpCode: String) {
+  createPaymentMethod(input: $input, stepUpCode: $stepUpCode) {
     id
   }
 }
 `;
 
 export const UPDATE_PAYMENT_METHOD = `
-mutation UpdatePaymentMethod($input: PaymentMethodUpdateInput!) {
-  updatePaymentMethod(input: $input) {
+mutation UpdatePaymentMethod($input: PaymentMethodUpdateInput!, $stepUpCode: String) {
+  updatePaymentMethod(input: $input, stepUpCode: $stepUpCode) {
     id
   }
 }
 `;
 
 export const DELETE_PAYMENT_METHOD = `
-mutation RemovePaymentMethod($removePaymentMethodId: String!) {
-  removePaymentMethod(id: $removePaymentMethodId) {
+mutation RemovePaymentMethod($removePaymentMethodId: String!, $stepUpCode: String) {
+  removePaymentMethod(id: $removePaymentMethodId, stepUpCode: $stepUpCode) {
     message
     status
   }

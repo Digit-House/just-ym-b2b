@@ -112,8 +112,8 @@ query Query($params: VoucherPagedParam!) {
 }`;
 
 export const SUBMIT_VOUCHER_MUTATION = `
-mutation Mutation($data: VoucherCreateInputDTO!) {
-  createVoucher(data: $data) {
+mutation Mutation($data: VoucherCreateInputDTO!, $stepUpCode: String) {
+  createVoucher(data: $data, stepUpCode: $stepUpCode) {
     active
     createdAt
     description
@@ -161,8 +161,8 @@ query Query($findOneVoucherId: String!) {
 }`;
 
 export const UPDATE_VOUCHER_MUTATION = `
-mutation Mutation($data: VoucherUpdateInputDTO!) {
-  updateVoucher(data: $data) {
+mutation Mutation($data: VoucherUpdateInputDTO!, $stepUpCode: String) {
+  updateVoucher(data: $data, stepUpCode: $stepUpCode) {
     id
   }
 }`;

@@ -7,7 +7,7 @@ type ManualFlags = {
   eTicketUrl?: string | null;
   status?: string | null; // transaction status
   supplierStatus?: string | null;
-  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held
+  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held, "REFUNDING" while a refund runs
 };
 
 const chip =
@@ -35,9 +35,15 @@ const RED = "bg-red-50 text-red-700 border-red-200";
 export const HeldLowCreditChip = () => (
   <span
     className={cn(chip, RED)}
-    title="Paid, but not sent to the supplier because supplier credit was low."
+    title="Paid, but not confirmed by the supplier: low credit, or no confirmation in time."
   >
-    Held: low credit
+    On hold
+  </span>
+);
+
+export const HeldRefundRunningChip = () => (
+  <span className={cn(chip, AMBER)} title="A refund was started and has no clear answer yet.">
+    Refund running
   </span>
 );
 
@@ -46,6 +52,7 @@ export const ManualBookingChips = ({ booking }: { booking: ManualFlags }) => {
   return (
     <>
       {booking.holdReason === "LOW_CREDIT" && booking.status === "PAID" && <HeldLowCreditChip />}
+      {booking.holdReason === "REFUNDING" && booking.status === "PAID" && <HeldRefundRunningChip />}
       {booking.isManualHeld && (
         <span
           className={cn(chip, AMBER)}
