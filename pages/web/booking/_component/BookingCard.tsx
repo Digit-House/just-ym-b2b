@@ -26,7 +26,8 @@ import { preFixImg } from "@/util/initData";
 import { useUser } from "@/provider/UserProvider";
 import { getStatusStyles, paymentStatusLabel } from "@/lib/bookingFormat";
 import { parseDay } from "@/lib/ticketDate";
-import { ManualBookingChips, isManualLive } from "./ManualBookingChips";
+import { opsInfo } from "@/lib/bookingOpsStatus";
+import { OpsStatusChip } from "./OpsStatus";
 import SupplierStatusBadge from "./SupplierStatusBadge";
 import BookingFailedApology from "./BookingFailedApology";
 import CardVerificationChip from "./CardVerificationChip";
@@ -194,7 +195,7 @@ const BookingCard = ({ data, cardCheck }: Props) => {
             <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">
               Status
             </div>
-            {data.paymentStatus === BOOKING_STATUS_ENUM.PAID && (
+            {!data.opsStatus && data.paymentStatus === BOOKING_STATUS_ENUM.PAID && (
               <div className="flex items-center gap-1.5 text-xs">
                 {FULFILLMENT_ICONS[data.fulfillmentStatus]}
                 <span className="text-slate-600 capitalize">
@@ -202,35 +203,22 @@ const BookingCard = ({ data, cardCheck }: Props) => {
                 </span>
               </div>
             )}
-            {user?.type === "OWNER" && !isHotel && (
-              <div className="mt-1 flex flex-wrap gap-1">
-                <ManualBookingChips
-                  booking={{
-                    isManualHeld: data.ticketDetail?.isManualHeld,
-                    requiresManualConfirm: data.ticketDetail?.requiresManualConfirm,
-                    isTicketConfirmed: data.fulfillmentStatus === "CONFIRMED",
-                    eTicketUrl: data.ticketDetail?.eTicketUrl,
-                    status: data.paymentStatus,
-                    supplierStatus: data.supplierStatus,
-                  }}
-                />
+            {data.opsStatus && (
+              <div className="grid max-w-[260px] gap-1">
+                <OpsStatusChip status={data.opsStatus} className="justify-self-start" />
+                <p className="text-xs text-slate-500">
+                  {opsInfo(data.opsStatus)?.next || opsInfo(data.opsStatus)?.what}
+                </p>
+                {data.statusReason && (
+                  <p className="line-clamp-2 break-words text-xs text-slate-500" title={data.statusReason}>
+                    Reason: {data.statusReason}
+                  </p>
+                )}
               </div>
             )}
-            {user?.type === "OWNER" &&
-              (data.ticketDetail?.isManualHeld &&
-              isManualLive({
-                status: data.paymentStatus,
-                supplierStatus: data.supplierStatus,
-              }) ? (
-                <span className="mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-amber-50 text-amber-700 border-amber-200">
-                  Supplier: book manually
-                </span>
-              ) : (
-                <SupplierStatusBadge
-                  status={data.supplierStatus}
-                  className="mt-1"
-                />
-              ))}
+            {user?.type === "OWNER" && isHotel && (
+              <SupplierStatusBadge status={data.supplierStatus} className="mt-1" />
+            )}
             <BookingFailedApology
               className="mt-1"
               transactionId={data.id}
