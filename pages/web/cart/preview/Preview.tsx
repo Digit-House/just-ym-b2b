@@ -245,7 +245,7 @@ const Preview = () => {
   const opsStatus = isOwner ? bookingDetail?.opsStatus : null;
   // Resend and Download only make sense once the customer may have the ticket.
   const ticketReleased = isOwner
-    ? !isHeldStatus(opsStatus) && opsStatus !== "NEEDS_CONFIRMATION"
+    ? !!bookingDetail?.eTicketUrl && !isHeldStatus(opsStatus) && opsStatus !== "NEEDS_CONFIRMATION"
     : !bookingDetail?.requiresManualConfirm || bookingDetail.isTicketConfirmed;
   const saveDisabled = uploadLoading || addLoading || !merged || mergedTooBig || notPaid;
   const saveTitle = notPaid ? "The booking is not paid." : undefined;

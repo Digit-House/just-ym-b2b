@@ -27,7 +27,7 @@ import { useUser } from "@/provider/UserProvider";
 import { getStatusStyles, paymentStatusLabel } from "@/lib/bookingFormat";
 import { parseDay } from "@/lib/ticketDate";
 import { opsInfo } from "@/lib/bookingOpsStatus";
-import { OpsStatusChip } from "./OpsStatus";
+import { OpsStatusChip, OpsStatusText } from "./OpsStatus";
 import SupplierStatusBadge from "./SupplierStatusBadge";
 import BookingFailedApology from "./BookingFailedApology";
 import CardVerificationChip from "./CardVerificationChip";
@@ -67,6 +67,7 @@ const BookingCard = ({ data, cardCheck }: Props) => {
   );
 
   const isHotel = data.kind === "HOTEL";
+  const ops = opsInfo(data.opsStatus);
 
   const thumbSrc = isHotel
     ? resolveHotelImageUrl(data.thumbnail, "240x240") || HOTEL_IMAGE_PLACEHOLDER
@@ -203,19 +204,7 @@ const BookingCard = ({ data, cardCheck }: Props) => {
                 </span>
               </div>
             )}
-            {data.opsStatus && (
-              <div className="grid max-w-[260px] gap-1">
-                <OpsStatusChip status={data.opsStatus} className="justify-self-start" />
-                <p className="text-xs text-slate-500">
-                  {opsInfo(data.opsStatus)?.next || opsInfo(data.opsStatus)?.what}
-                </p>
-                {data.statusReason && (
-                  <p className="line-clamp-2 break-words text-xs text-slate-500" title={data.statusReason}>
-                    Reason: {data.statusReason}
-                  </p>
-                )}
-              </div>
-            )}
+            <OpsStatusChip status={data.opsStatus} />
             {user?.type === "OWNER" && isHotel && (
               <SupplierStatusBadge status={data.supplierStatus} className="mt-1" />
             )}
@@ -285,6 +274,11 @@ const BookingCard = ({ data, cardCheck }: Props) => {
           </div>
         </div>
       </div>
+      {ops && (ops.next || data.statusReason) && (
+        <div className="border-t border-slate-100 bg-slate-50 px-5 py-2.5">
+          <OpsStatusText status={data.opsStatus} reason={data.statusReason} />
+        </div>
+      )}
     </div>
   );
 };
