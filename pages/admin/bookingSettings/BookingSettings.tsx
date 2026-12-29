@@ -11,6 +11,7 @@ import {
   getBookingSettings,
   updateBookingSettings,
 } from "@/graphql/bookingSettings";
+import OwnerCodeSetting from "./_components/OwnerCodeSetting";
 
 const QUERY_KEY = ["booking-settings"];
 
@@ -48,7 +49,7 @@ const BookingSettings = () => {
     <PageContainer>
       <PageHeader
         title="Booking Settings"
-        des="Choose how checkout handles special carts."
+        des="Choose how checkout handles special carts, and protect owner actions."
       />
 
       {isLoading && (
@@ -88,6 +89,8 @@ const BookingSettings = () => {
           </div>
         </div>
       )}
+
+      <OwnerCodeSetting />
     </PageContainer>
   );
 };
