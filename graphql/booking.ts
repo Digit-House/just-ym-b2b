@@ -15,10 +15,12 @@ import {
   UPLOAD_BOOKING_VOUCHER_MUTATION,
   BOOKING_TICKET_VIEW_URL_QUERY,
   RESUME_HELD_BOOKING_MUTATION,
+  ATTACH_SUPPLIER_BOOKING_MUTATION,
   REFUND_HELD_BOOKING_MUTATION,
 } from "./type-query/booking";
 import { getSignedUrl } from "./file";
 import { isPlainDay } from "@/lib/ticketDate";
+import type { BookingOpsStatus } from "@/lib/bookingOpsStatus";
 import { RESEND_EMAIL_MUTATION } from "./type-query/product";
 import {
   BOOKING_STATUS_ENUM,
@@ -123,7 +125,7 @@ export const getMyBookings = async (
   return res.data.myBookings;
 };
 
-// The summary list has no manual-confirm filter, so that view reads findAllTransactions and maps rows to the card shape.
+// The summary list has no work-list filter, so that view reads findAllTransactions and maps rows to the card shape.
 const transactionToSummary = (t: MY_BOOKING_DATA_TYPE): BookingSummaryT => {
   const tickets = t.bookingTickets ?? [];
   const visit = tickets.find((x) => x.visitDate)?.visitDate;
@@ -144,12 +146,12 @@ const transactionToSummary = (t: MY_BOOKING_DATA_TYPE): BookingSummaryT => {
     relevantDate: isPlainDay(visit) ? visit : new Date(visit ?? t.transactedTime).toISOString(),
     referenceNumber: t.transactionRefNumber,
     voucherDiscountAmount: 0,
+    opsStatus: t.opsStatus,
+    statusReason: t.statusReason,
     ticketDetail: {
       eTicketUrl: t.eTicketUrl,
       viewTicketUrl: t.viewTicketUrl,
       isTicketReady: t.isTicketReady,
-      isManualHeld: t.isManualHeld ?? false,
-      requiresManualConfirm: t.requiresManualConfirm,
     },
   };
 };
@@ -157,17 +159,17 @@ const transactionToSummary = (t: MY_BOOKING_DATA_TYPE): BookingSummaryT => {
 export const fetchMyBookings = async ({ pageParam = 1, queryKey }: any) => {
   const [
     ,
-    { bucket, status, kind, sort, search, purchasedFrom, purchasedTo, cardCheck, owner, requireManualConfirm },
+    { bucket, status, kind, sort, search, purchasedFrom, purchasedTo, cardCheck, owner, opsGroup },
   ] = queryKey;
   const limit = 10;
-  if (owner && requireManualConfirm) {
+  if (owner && opsGroup) {
     const res = await getMyBookingList({
       page: pageParam,
       limit,
       orderBy: { dir: sort, field: "transactedTime" },
       status: BOOKING_STATUS_ENUM.PAID,
       search: search || null,
-      requireManualConfirm: true,
+      opsGroup,
     });
     return {
       data: kind === "HOTEL" ? [] : (res?.data ?? []).map(transactionToSummary),
@@ -198,15 +200,14 @@ export const fetchMyBookings = async ({ pageParam = 1, queryKey }: any) => {
 };
 
 export const fetchHeldBookings = async ({ pageParam = 1 }: any) => {
-  const limit = 10;
+  const limit = 50; // the page sorts what it loaded by visit date
   const res = await getMyBookingList({
     page: pageParam,
     limit,
     orderBy: { dir: "desc", field: "transactedTime" },
     status: BOOKING_STATUS_ENUM.PAID,
     search: null,
-    requireManualConfirm: null,
-    lowCreditHold: true,
+    opsGroup: "HELD",
   });
   return {
     data: res?.data ?? [],
@@ -243,6 +244,18 @@ export const resumeHeldBooking = async (
     variables: { transactionId, twoFactorCode: twoFactorCode || null },
   });
   return res.data.resumeHeldBooking;
+};
+
+/** Owner only: link a booking made in the supplier portal. The API checks that its tickets match what was paid. */
+export const attachSupplierBooking = async (
+  transactionId: string,
+  reference: string,
+): Promise<{ id: string; opsStatus: BookingOpsStatus | null }> => {
+  const res: any = await client.mutate({
+    mutation: warpGql(ATTACH_SUPPLIER_BOOKING_MUTATION),
+    variables: { transactionId, reference },
+  });
+  return res.data.attachSupplierBooking;
 };
 
 export const refundHeldBooking = async (
