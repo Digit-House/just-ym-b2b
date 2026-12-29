@@ -10,8 +10,8 @@ query CurrencyRate {
 `;
 
 export const UPDATE_CURRENCY_RATE = `
-mutation UpdateCurrencyRate($input: CurrencyRateCreateManyInput!) {
-  updateCurrencyRate(input: $input) {
+mutation UpdateCurrencyRate($input: CurrencyRateCreateManyInput!, $stepUpCode: String) {
+  updateCurrencyRate(input: $input, stepUpCode: $stepUpCode) {
     id
     mmk
     updatedAt

@@ -37,10 +37,11 @@ export const getAdminTopupHistory = async (payload: TopUpHistoryFilterT) => {
   });
 };
 
-export const adminTopup = async (payload: AdminTopupPayloadT) => {
+export const adminTopup = async (payload: AdminTopupPayloadT, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(ADMIN_TOPUP),
     variables: {
+      stepUpCode,
       data: { ...payload },
     },
   });
@@ -58,11 +59,13 @@ export const addTopup = async (payload: AddTopupPayloadT) => {
 export const confirmTopup = async (
   creditTopUpId: string,
   topUpBalance: number,
-  status: string
+  status: string,
+  stepUpCode?: string
 ) => {
   return client.mutate({
     mutation: warpGql(CONFIRM_TOPUP),
     variables: {
+      stepUpCode,
       data: {
         creditTopUpId: creditTopUpId,
         topUpBalance: topUpBalance,

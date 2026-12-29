@@ -29,8 +29,11 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 import NotFoundComponent from "@/components/NotFoundComponent";
 import MascotLoader from "@/components/MascotLoader";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 const Resellers = () => {
+  const runWithStepUp = useStepUp();
   const [data, setData] = useState<ResellerT[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchAgain, setFetchAgain] = useState(false);
@@ -88,7 +91,7 @@ const Resellers = () => {
   const handleCreateReseller = async (value: ResellerFormValues) => {
     try {
       setLoading(true);
-      await createReseller({
+      const payload = {
         name: value.name,
         active: value.active,
         credit: {
@@ -104,11 +107,13 @@ const Resellers = () => {
           password: value.user.password,
           imageURI: value.user.imageURI || "",
         },
-      });
+      };
+      await runWithStepUp((code) => createReseller(payload, code));
       closeModal();
       setFetchAgain((prev) => !prev);
       toast.success("Successfully Created!");
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);

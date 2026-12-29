@@ -56,16 +56,22 @@ query FindAllRoles($params: RolePaginatedInput!) {
 `;
 
 export const CREATE_USER = `
-mutation CreateUser($data: UserCreateInputDTO!) {
-  createUser(data: $data) {
+mutation CreateUser($data: UserCreateInputDTO!, $stepUpCode: String) {
+  createUser(data: $data, stepUpCode: $stepUpCode) {
     id
   }
 }
 `;
 
 export const UPDATE_USER = `
-mutation UpdateUser($input: UserUpdateInput!) {
-  updateUser(input: $input)
+mutation UpdateUser($input: UserUpdateInput!, $stepUpCode: String) {
+  updateUser(input: $input, stepUpCode: $stepUpCode)
+}
+`;
+
+export const UNLOCK_ACCOUNT = `
+mutation UnlockAccount($userId: String!) {
+  unlockAccount(userId: $userId)
 }
 `;
 

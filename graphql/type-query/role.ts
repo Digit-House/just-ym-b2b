@@ -1,6 +1,6 @@
 export const CREATE_ROLE = `
-mutation CreateRole($data: RoleCreateInputDTO!) {
-  createRole(data: $data) {
+mutation CreateRole($data: RoleCreateInputDTO!, $stepUpCode: String) {
+  createRole(data: $data, stepUpCode: $stepUpCode) {
     id
   }
 }
@@ -23,8 +23,8 @@ query FindAllRoles($params: RolePaginatedInput!) {
 `
 
 export const REMOVE_ROLE = `
-mutation RemoveRole($removeRoleId: String!) {
-  removeRole(id: $removeRoleId) {
+mutation RemoveRole($removeRoleId: String!, $stepUpCode: String) {
+  removeRole(id: $removeRoleId, stepUpCode: $stepUpCode) {
     message
     status
   }
