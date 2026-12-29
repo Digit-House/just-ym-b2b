@@ -54,7 +54,7 @@ const CARD_CHECK_OPTIONS: SortOption[] = [
   { label: "Expired", value: "EXPIRED" },
 ];
 
-// OWNER-only: bookings held for manual confirmation. Kept in the URL (?confirm=1) so the sidebar badge can link here.
+// OWNER-only: bookings whose ticket is ready and only need the owner's confirm. Kept in the URL (?confirm=1) so the sidebar badge can link here.
 const CONFIRM_OPTIONS: SortOption[] = [
   { label: "All", value: "ALL" },
   { label: "Needs confirmation", value: "NEEDS" },
@@ -150,7 +150,7 @@ export default function Bookings() {
         status: isAdmin ? status : undefined,
         owner: isAdmin,
         cardCheck: isAdmin && cardCheck !== "ALL" ? cardCheck : undefined,
-        requireManualConfirm: needsConfirm ? true : null,
+        opsGroup: needsConfirm ? "NEEDS_CONFIRMATION" : undefined,
         kind,
         sort,
         search: debouncedSearch,
