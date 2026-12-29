@@ -12,6 +12,7 @@ export type BookingOpsStatus =
   | "WAITING_SUPPLIER"
   | "NEEDS_CONFIRMATION"
   | "TICKET_SENT"
+  | "IN_SECURITY_REVIEW"
   | "REFUND_IN_PROGRESS"
   | "REFUNDED";
 
@@ -86,6 +87,13 @@ export const OPS_STATUS: Record<BookingOpsStatus, Info> = {
   CHECKOUT_FAILED: { label: "Checkout failed", tone: "gray", what: "Checkout stopped before the customer could pay. No money was taken.", next: "", actions: [] },
   PAYMENT_FAILED: { label: "Payment failed", tone: "gray", what: "The payment did not go through.", next: "", actions: [] },
   EXPIRED: { label: "Expired", tone: "gray", what: "The customer did not pay in time.", next: "", actions: [] },
+  IN_SECURITY_REVIEW: {
+    label: "Security check",
+    tone: "violet",
+    what: "The customer paid, but the security check stopped this booking.",
+    next: "Decide on the Payment review page. If it was rejected, refund the payment.",
+    actions: [],
+  },
   REFUND_IN_PROGRESS: {
     label: "Refund in progress",
     tone: "violet",
