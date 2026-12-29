@@ -12,37 +12,46 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import { refundHeldBooking, resumeHeldBooking } from "@/graphql/booking";
-import { notifyLowCreditHoldChanged } from "@/hooks/useLowCreditHoldCount";
+import { Link } from "react-router-dom";
+import { attachSupplierBooking, refundHeldBooking, resumeHeldBooking } from "@/graphql/booking";
+import { notifyBookingOpsChanged } from "@/hooks/useOpsGroupCount";
+import { opsInfo, type OpsAction } from "@/lib/bookingOpsStatus";
 import { formatPrice, formatRefundAmount } from "@/lib/bookingFormat";
 import { useUser } from "@/provider/UserProvider";
 import { getErrMsg } from "@/util/initData";
 
 type Props = {
   transactionId: string;
+  status?: string | null; // opsStatus: decides which buttons show
+  /** Opens the file picker on the detail page. Without it, Upload ticket links to that page. */
+  onUpload?: () => void;
   reference: string;
   amount: number | string;
   currencyCode?: string | null;
-  /** Runs after a successful Resume or Refund (and when the booking turned out to be no longer held). */
+  /** Runs after a successful action (and when the booking turned out to be no longer held). */
   onDone: () => void;
 };
 
-type Action = "resume" | "refund";
+type Action = Exclude<OpsAction, "upload">;
 
 const REASON_MAX = 500;
 
-/** Resume / Refund buttons for a booking held for low supplier credit (OWNER only; callers gate). */
-const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, onDone }: Props) => {
+/** Buttons for a held booking, chosen by its opsStatus (OWNER only; callers gate). */
+const HeldBookingActions = ({ transactionId, status, onUpload, reference, amount, currencyCode, onDone }: Props) => {
   const { user } = useUser();
   const [action, setAction] = useState<Action | null>(null);
   const [code, setCode] = useState("");
   const [needCode, setNeedCode] = useState(false);
   const [manualStep, setManualStep] = useState(false);
   const [reason, setReason] = useState("");
+  const [supplierRef, setSupplierRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const askCode = !!user?.twoFactorEnabled || needCode;
+  const actions = opsInfo(status)?.actions ?? [];
+  // Attaching moves no money and books nothing, so the API asks no code for it.
+  const askCode = action !== "attach" && (!!user?.twoFactorEnabled || needCode);
+  const refMissing = action === "attach" && !supplierRef.trim();
   const total = formatPrice(amount, currencyCode);
 
   const open = (a: Action) => {
@@ -51,6 +60,7 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
     setNeedCode(false);
     setManualStep(false);
     setReason("");
+    setSupplierRef("");
     setError(null);
   };
   const close = () => {
@@ -59,23 +69,30 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
   const finish = (msg: string) => {
     toast.success(msg);
     setAction(null);
-    notifyLowCreditHoldChanged();
+    notifyBookingOpsChanged();
     onDone();
   };
 
   // Closes the dialog and refreshes the list/detail without claiming success.
   const refreshOnly = () => {
     setAction(null);
-    notifyLowCreditHoldChanged();
+    notifyBookingOpsChanged();
     onDone();
   };
 
   const run = async () => {
-    if (busy || !action || (askCode && !/^\d{6}$/.test(code))) return;
+    if (busy || !action || refMissing || (askCode && !/^\d{6}$/.test(code))) return;
     setBusy(true);
     setError(null);
     try {
-      if (action === "resume") {
+      if (action === "attach") {
+        const res = await attachSupplierBooking(transactionId, supplierRef.trim());
+        finish(
+          res.opsStatus === "NEEDS_CONFIRMATION"
+            ? "Supplier booking matched. Check the ticket, then confirm."
+            : "Supplier booking matched. The ticket is fetched automatically in a few minutes.",
+        );
+      } else if (action === "resume") {
         // holdReason null also covers "already resumed": that is success too.
         await resumeHeldBooking(transactionId, askCode ? code : undefined);
         finish(`Booking ${reference} resumed`);
@@ -120,28 +137,63 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
     }
   };
 
-  const title = action === "resume" ? "Resume this booking?" : manualStep ? "Refund in the AYA Merchant Portal" : "Refund this booking?";
+  const title = action === "attach" ? "Add the supplier booking ref" : action === "resume" ? "Resume this booking?" : manualStep ? "Refund in the AYA Merchant Portal" : "Refund this booking?";
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={() => open("resume")}>
-          Resume
-        </Button>
-        <Button type="button" size="sm" variant="destructive-outline" disabled={busy} onClick={() => open("refund")}>
-          Refund
-        </Button>
+        {actions.includes("resume") && (
+          <Button type="button" size="sm" disabled={busy} onClick={() => open("resume")}>
+            Resume
+          </Button>
+        )}
+        {actions.includes("upload") &&
+          (onUpload ? (
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onUpload}>
+              Upload ticket
+            </Button>
+          ) : (
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/cart/preview/${transactionId}`}>Upload ticket</Link>
+            </Button>
+          ))}
+        {actions.includes("attach") && (
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => open("attach")}>
+            Add supplier ref
+          </Button>
+        )}
+        {actions.includes("refund") && (
+          <Button type="button" size="sm" variant="destructive-outline" disabled={busy} onClick={() => open("refund")}>
+            Refund
+          </Button>
+        )}
       </div>
       <Dialog open={!!action} onOpenChange={(o) => !o && close()}>
         <DialogContent showCloseButton={!busy} onInteractOutside={(e) => busy && e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              {action === "resume" && `Book ${reference} with the supplier now. Make sure supplier credit has been topped up.`}
+              {action === "resume" &&
+                `Book ${reference} with the supplier now.${status === "HELD_LOW_CREDIT" ? " Make sure supplier credit has been topped up." : ""}`}
+              {action === "attach" &&
+                `Already booked ${reference} in the supplier portal? Enter that booking's reference. We check that its tickets match what the customer paid for, then fetch the ticket. You still press Confirm.`}
               {action === "refund" && !manualStep && `The full amount, ${total}, is returned to the customer and booking ${reference} is cancelled.`}
               {action === "refund" && manualStep && "Refund this payment in the AYA Merchant Portal first. Done?"}
             </DialogDescription>
           </DialogHeader>
+          {action === "attach" && (
+            <label className="grid gap-1 text-sm font-medium">
+              Supplier booking ref
+              <Input
+                value={supplierRef}
+                maxLength={40}
+                autoComplete="off"
+                disabled={busy}
+                onChange={(e) => setSupplierRef(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void run()}
+              />
+            </label>
+          )}
           {action === "refund" && !manualStep && (
             <label className="grid gap-1 text-sm font-medium">
               Reason (optional, staff only)
@@ -185,11 +237,11 @@ const HeldBookingActions = ({ transactionId, reference, amount, currencyCode, on
             <Button
               type="button"
               variant={action === "refund" ? "destructive" : "default"}
-              disabled={busy || (askCode && code.length !== 6)}
+              disabled={busy || refMissing || (askCode && code.length !== 6)}
               onClick={() => void run()}
             >
               {busy && <ButtonSpinner />}
-              {action === "resume" ? "Resume booking" : manualStep ? "Done, refund now" : `Refund ${total}`}
+              {action === "attach" ? "Check and add" : action === "resume" ? "Resume booking" : manualStep ? "Done, refund now" : `Refund ${total}`}
             </Button>
           </DialogFooter>
         </DialogContent>

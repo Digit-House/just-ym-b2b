@@ -9,8 +9,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { logoutSession } from "@/graphql/session";
 import { useReviewCount } from "@/hooks/useReviewCount";
-import { useManualConfirmCount } from "@/hooks/useManualConfirmCount";
-import { useLowCreditHoldCount } from "@/hooks/useLowCreditHoldCount";
+import { useOpsGroupCount } from "@/hooks/useOpsGroupCount";
 import { useSupplierAttentionCount } from "@/hooks/useSupplierAttentionCount";
 
 const Sidebar = () => {
@@ -44,8 +43,8 @@ const Sidebar = () => {
   }, [isDesktop, toggleSidebar]);
   const TYPE = user?.type as USER_TYPE;
   const counts = useReviewCount(TYPE === "OWNER" || TYPE === "CONTENT_EDITOR");
-  const manualConfirmCount = useManualConfirmCount(TYPE === "OWNER");
-  const lowCreditHoldCount = useLowCreditHoldCount(TYPE === "OWNER");
+  const heldCount = useOpsGroupCount("HELD", TYPE === "OWNER");
+  const confirmCount = useOpsGroupCount("NEEDS_CONFIRMATION", TYPE === "OWNER");
   const attentionCount = useSupplierAttentionCount(TYPE === "OWNER");
   const isTicketsItem = (path?: string) => path === "/tickets" || path === "/content-tickets";
 
@@ -174,40 +173,44 @@ const Sidebar = () => {
                   <item.icon size={20} />
                   <span>{item.label}</span>
                 </NavLink>
-                {item.path === "/bookings" && TYPE === "OWNER" && manualConfirmCount > 0 && (
-                  <NavLink
-                    to="/bookings?confirm=1"
-                    title="This product needs you to confirm the booking with the supplier by hand."
-                    aria-label={`Needs confirmation, ${manualConfirmCount} ${manualConfirmCount === 1 ? "booking" : "bookings"}`}
-                    className="ml-10 mb-2 mr-2 flex min-h-11 items-center justify-between rounded-md px-2 py-1 text-sm text-gray-600 hover:bg-gray-100 lg:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
-                  >
-                    <span>Needs confirmation</span>
-                    <span className="min-w-[1.5rem] rounded-full bg-amber-100 px-2 py-0.5 text-center text-xs font-semibold text-amber-800">
-                      {manualConfirmCount}
-                    </span>
-                  </NavLink>
-                )}
-                {item.path === "/bookings" && TYPE === "OWNER" && (
-                  <NavLink
-                    to="/bookings/held"
-                    aria-label={`Held bookings, ${lowCreditHoldCount} ${lowCreditHoldCount === 1 ? "booking" : "bookings"}`}
-                    title="Paid bookings not sent to the supplier because supplier credit was low."
-                    className={({ isActive: on }) =>
-                      `ml-10 mb-2 mr-2 flex min-h-11 items-center justify-between rounded-md px-2 py-1 text-sm lg:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 ${
-                        on ? "bg-indigo-100 font-semibold text-indigo-700" : "text-gray-600 hover:bg-gray-100"
-                      }`
-                    }
-                  >
-                    <span>Held bookings</span>
-                    <span
-                      className={`min-w-[1.5rem] rounded-full px-2 py-0.5 text-center text-xs font-semibold ${
-                        lowCreditHoldCount > 0 ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-600"
+                {item.path === "/bookings" && TYPE === "OWNER" &&
+                  [
+                    {
+                      to: "/bookings/held",
+                      label: "Held bookings",
+                      title: "Paid, but the customer has no ticket yet. Act now: the visit date can sell out.",
+                      n: heldCount,
+                      on: location.pathname.startsWith("/bookings/held"),
+                      cls: "bg-red-600 text-white",
+                    },
+                    {
+                      to: "/bookings?confirm=1",
+                      label: "Needs confirmation",
+                      title: "The ticket is ready. Check it and confirm, then the customer gets it.",
+                      n: confirmCount,
+                      on: location.pathname === "/bookings" && query.get("confirm") === "1",
+                      cls: "bg-amber-100 text-amber-800",
+                    },
+                  ].map((x) => (
+                    <NavLink
+                      key={x.to}
+                      to={x.to}
+                      title={x.title}
+                      aria-label={`${x.label}, ${x.n} ${x.n === 1 ? "booking" : "bookings"}`}
+                      className={`ml-10 mb-1 mr-2 flex min-h-11 items-center justify-between rounded-md px-2 py-1 text-sm lg:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 ${
+                        x.on ? "bg-indigo-100 font-semibold text-indigo-700" : "text-gray-600 hover:bg-gray-100"
                       }`}
                     >
-                      {lowCreditHoldCount}
-                    </span>
-                  </NavLink>
-                )}
+                      <span>{x.label}</span>
+                      <span
+                        className={`min-w-[1.5rem] rounded-full px-2 py-0.5 text-center text-xs font-semibold ${
+                          x.n > 0 ? x.cls : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {x.n}
+                      </span>
+                    </NavLink>
+                  ))}
                 {countable && (
                   <div className="space-y-0.5 pb-2 pr-2">
                     {item.path === "/tickets" && TYPE === "OWNER" && attentionCount > 0 && (

@@ -42,8 +42,8 @@ query GetTransactionDetailBy($data: FindBookingByInput!) {
   getTransactionDetailBy(data: $data) {
     alternateEmail
     requiresManualConfirm
-    isManualHeld
-    holdReason
+    opsStatus
+    statusReason
     heldAt
     refundedAt
     refundedAmount
@@ -166,6 +166,8 @@ query MyBookings($params: BookingSummaryFindInput!) {
       voucherDiscountAmount${
         owner
           ? `
+      opsStatus
+      statusReason
       cardVerification {
         status
         sentAt
@@ -190,8 +192,6 @@ query MyBookings($params: BookingSummaryFindInput!) {
         eTicketUrl
         viewTicketUrl
         isTicketReady
-        isManualHeld
-        requiresManualConfirm
       }
     }
   }
@@ -217,8 +217,8 @@ query Query($params: BookingTransactionsInput!) {
     data {
       alternateEmail
       requiresManualConfirm
-      isManualHeld
-      holdReason
+      opsStatus
+      statusReason
       heldAt
       isTicketConfirmed
       isTicketReady
@@ -273,6 +273,14 @@ mutation Mutation($transactionId: ID!, $twoFactorCode: String) {
   resumeHeldBooking(transactionId: $transactionId, twoFactorCode: $twoFactorCode) {
     id
     holdReason
+  }
+}`;
+
+export const ATTACH_SUPPLIER_BOOKING_MUTATION = `
+mutation Mutation($transactionId: ID!, $reference: String!) {
+  attachSupplierBooking(transactionId: $transactionId, reference: $reference) {
+    id
+    opsStatus
   }
 }`;
 

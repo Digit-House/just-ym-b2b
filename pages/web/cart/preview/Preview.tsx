@@ -31,10 +31,8 @@ import {
   X,
 } from "lucide-react"; // Added Info and RefreshCw
 import ResendModel from "./_component/ResendModal";
-import {
-  ManualBookingChips,
-  isManualLive,
-} from "@/pages/web/booking/_component/ManualBookingChips";
+import { OpsStatusChip, OpsStatusText } from "@/pages/web/booking/_component/OpsStatus";
+import { isHeldStatus } from "@/lib/bookingOpsStatus";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
@@ -51,8 +49,7 @@ import {
   uploadBookingVoucher,
 } from "@/graphql/booking";
 import { toast } from "sonner";
-import { notifyManualConfirmChanged } from "@/hooks/useManualConfirmCount";
-import SupplierStatusBadge from "@/pages/web/booking/_component/SupplierStatusBadge";
+import { notifyBookingOpsChanged } from "@/hooks/useOpsGroupCount";
 import BookingFailedApology from "@/pages/web/booking/_component/BookingFailedApology";
 import MascotLoader from "@/components/MascotLoader";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -243,13 +240,18 @@ const Preview = () => {
   };
 
   const mergedTooBig = !!merged && merged.bytes.length > MAX_VOUCHER_BYTES;
-  // The file is overwritten in storage before the backend can refuse, so a held, unpaid booking must not save.
-  const heldUnpaid = !!bookingDetail?.isManualHeld && bookingDetail.status !== "PAID";
-  const saveDisabled = uploadLoading || addLoading || !merged || mergedTooBig || heldUnpaid;
-  const saveTitle = heldUnpaid ? "The booking is not paid." : undefined;
+  // The file is overwritten in storage before the backend can refuse, so an unpaid booking must not save.
+  const notPaid = !!bookingDetail && bookingDetail.status !== "PAID";
+  const opsStatus = isOwner ? bookingDetail?.opsStatus : null;
+  // Resend and Download only make sense once the customer may have the ticket.
+  const ticketReleased = isOwner
+    ? !!bookingDetail?.eTicketUrl && !isHeldStatus(opsStatus) && opsStatus !== "NEEDS_CONFIRMATION"
+    : !bookingDetail?.requiresManualConfirm || bookingDetail.isTicketConfirmed;
+  const saveDisabled = uploadLoading || addLoading || !merged || mergedTooBig || notPaid;
+  const saveTitle = notPaid ? "The booking is not paid." : undefined;
 
   const handleSaveVoucher = async () => {
-    if (!merged || mergedTooBig || !id || uploadLoading || heldUnpaid) return;
+    if (!merged || mergedTooBig || !id || uploadLoading || notPaid) return;
     setUploadLoading(true);
     try {
       const res = await uploadBookingVoucher(
@@ -258,16 +260,10 @@ const Preview = () => {
         isHttpUrl(bookingDetail?.eTicketUrl) ? bookingDetail.eTicketUrl : undefined,
       );
       const out = (res.data as any)?.uploadBookingVoucher;
-      toast.success("Voucher uploaded");
-      notifyManualConfirmChanged();
-      if (bookingDetail && out) {
-        if (isHttpUrl(out.eTicketUrl)) {
-          setBookingDetail({ ...bookingDetail, eTicketUrl: out.eTicketUrl });
-        } else if (!isHttpUrl(bookingDetail.eTicketUrl)) {
-          // older backend returned a relative URL and there is no absolute one to keep
-          await refetchBookingDetail(id);
-        }
-      }
+      toast.success(opsStatus === "TICKET_SENT" ? "Ticket replaced" : "Ticket uploaded. Check it, then press Confirm Booking.");
+      notifyBookingOpsChanged();
+      // The upload also moves the status, so read the booking again.
+      if (out) await refetchBookingDetail(id);
       clearDoc();
     } catch (err) {
       toast.error(getErrMsg(err as any, "message"));
@@ -283,7 +279,7 @@ const Preview = () => {
       const res = await confirmBooking(id);
       if (res.data) {
         setConfirmLoading(false);
-        notifyManualConfirmChanged();
+        notifyBookingOpsChanged();
         window.location.reload();
         toast.success("Booking Confirmed Successfully");
       }
@@ -380,18 +376,7 @@ const Preview = () => {
                     {paymentStatusLabel(bookingDetail.status)}
                   </span>
                 )}
-                {isOwner &&
-                  (bookingDetail.isManualHeld && isManualLive(bookingDetail) ? (
-                    <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-amber-50 text-amber-700 border-amber-200">
-                      Supplier: book manually
-                    </span>
-                  ) : (
-                    <SupplierStatusBadge
-                      status={bookingDetail.supplierStatus}
-                      prefix="Supplier status:"
-                    />
-                  ))}
-                {isOwner && <ManualBookingChips booking={bookingDetail} />}
+                <OpsStatusChip status={opsStatus} />
                 <BookingFailedApology
                   transactionId={bookingDetail.id}
                   isFailed={
@@ -416,25 +401,21 @@ const Preview = () => {
                   </div>
                 )}
               </div>
-              {isOwner && bookingDetail.holdReason === "LOW_CREDIT" && bookingDetail.status === "PAID" && (
-                <div className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-3">
-                  <p className="text-sm text-amber-800">
-                    Held: low credit. Paid, but not sent to the supplier. Top up, then Resume, or Refund the customer.
-                  </p>
+              {isHeldStatus(opsStatus) ? (
+                <div className="grid gap-2 rounded-md border border-red-200 bg-red-50 p-3">
+                  <OpsStatusText status={opsStatus} reason={bookingDetail.statusReason} />
                   <HeldBookingActions
                     transactionId={bookingDetail.id}
+                    status={opsStatus}
                     reference={bookingDetail.transactionRefNumber}
                     amount={bookingDetail.transactedAmount}
                     currencyCode={bookingDetail.currencyCode}
+                    onUpload={() => fileInputRef.current?.click()}
                     onDone={() => id && void refetchBookingDetail(id)}
                   />
                 </div>
-              )}
-              {isOwner && bookingDetail.isManualHeld && (
-                <p className="text-sm text-amber-700">
-                  Book this ticket with the supplier, upload the PDF, then
-                  confirm.
-                </p>
+              ) : (
+                <OpsStatusText status={opsStatus} reason={bookingDetail.statusReason} />
               )}
               <div className="flex items-center gap-4 text-sm text-[#45556C]">
                 <span>
@@ -761,8 +742,7 @@ const Preview = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            {(!bookingDetail.requiresManualConfirm ||
-              bookingDetail.isTicketConfirmed) && (
+            {ticketReleased && (
               <>
                 <Button
                   variant="outline"
@@ -819,7 +799,7 @@ const Preview = () => {
                         <FileText className="w-4 h-4" />
                         View ticket
                       </Button>
-                      {!heldUnpaid && (
+                      {!notPaid && (
                         <>
                           <Button variant="outline" disabled={addLoading || editLoading} onClick={handleEditSaved}>
                             {editLoading && <ButtonSpinner />}
@@ -837,7 +817,7 @@ const Preview = () => {
                         </>
                       )}
                     </div>
-                  ) : heldUnpaid ? null : (
+                  ) : notPaid ? null : (
                     <Button
                       variant="outline"
                       disabled={addLoading}
@@ -906,14 +886,9 @@ const Preview = () => {
               </>
             )}
 
-            {isOwner &&
-              bookingDetail.requiresManualConfirm &&
-              !bookingDetail.isTicketConfirmed && (
+            {opsStatus === "NEEDS_CONFIRMATION" && (
                 <Button
-                  disabled={confirmLoading || !bookingDetail.eTicketUrl}
-                  title={
-                    !bookingDetail.eTicketUrl ? NOT_UPLOADED_MSG : undefined
-                  }
+                  disabled={confirmLoading}
                   onClick={handleConfirm}
                   className="bg-green-600 hover:bg-green-700"
                 >

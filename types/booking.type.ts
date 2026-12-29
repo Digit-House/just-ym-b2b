@@ -1,3 +1,5 @@
+import type { BookingOpsGroup, BookingOpsStatus } from "@/lib/bookingOpsStatus";
+
 export enum BOOKING_STATUS_ENUM {
   FAILED = "FAILED",
   EXPIRED = "EXPIRED",
@@ -16,8 +18,8 @@ export type FilterBookingListT = {
   search: string | null;
   status: BOOKING_STATUS_ENUM;
   reset?: boolean; // Flag to indicate filter reset
-  requireManualConfirm: boolean | null; // Flag to indicate require manual confirm
-  lowCreditHold?: boolean; // OWNER only: PAID bookings held for low supplier credit
+  requireManualConfirm?: boolean | null; // Flag to indicate require manual confirm
+  opsGroup?: BookingOpsGroup; // OWNER only: one owner work list
 };
 
 export type RefundHeldResultT = {
@@ -71,8 +73,8 @@ export type MY_BOOKING_PRODUCT_DATA_TYPE = {
 export type MY_BOOKING_DATA_TYPE = {
   alternateEmail: string;
   requiresManualConfirm: boolean;
-  isManualHeld?: boolean | null; // OWNER-only
-  holdReason?: string | null; // OWNER-only, "LOW_CREDIT" while held
+  opsStatus?: BookingOpsStatus | null; // OWNER-only
+  statusReason?: string | null; // OWNER-only: why it is held or failed
   heldAt?: string | null; // OWNER-only
   refundedAt?: string | null;
   refundedAmount?: number | null;
@@ -190,6 +192,8 @@ export type BookingSummaryT = {
   relevantDate: string;
   expiresAt?: string | null;
   referenceNumber: string;
+  opsStatus?: BookingOpsStatus | null; // OWNER-only, tickets only
+  statusReason?: string | null; // OWNER-only
   supplierStatus?: string | null; // OWNER-only
   bookingFailedApologySentAt?: string | null; // OWNER-only
   bookingFailedApologyVoucherCode?: string | null; // OWNER-only
@@ -206,8 +210,6 @@ export type BookingSummaryT = {
     eTicketUrl: string;
     viewTicketUrl: string;
     isTicketReady: boolean;
-    isManualHeld?: boolean; // OWNER-only, false for others
-    requiresManualConfirm?: boolean;
   } | null;
 };
 

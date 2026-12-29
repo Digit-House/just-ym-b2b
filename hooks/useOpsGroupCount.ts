@@ -2,16 +2,17 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getMyBookingList } from "@/graphql/booking";
 import { BOOKING_STATUS_ENUM } from "@/types/booking.type";
+import type { BookingOpsGroup } from "@/lib/bookingOpsStatus";
 
-const EVENT = "low-credit-hold-changed";
+const EVENT = "booking-ops-changed";
 
-/** Call after a held booking is resumed or refunded so the sidebar badge refreshes at once. */
-export const notifyLowCreditHoldChanged = () => window.dispatchEvent(new Event(EVENT));
+/** Call after any owner action on a booking so both sidebar counts refresh at once. */
+export const notifyBookingOpsChanged = () => window.dispatchEvent(new Event(EVENT));
 
-/** Held low-credit bookings (total of a limit-1 list). Polls every 60 s; 0 when disabled or on error. */
-export const useLowCreditHoldCount = (enabled: boolean) => {
+/** Bookings in one owner work list (total of a limit-1 list). Polls every 60 s; 0 when disabled or on error. */
+export const useOpsGroupCount = (group: BookingOpsGroup, enabled: boolean) => {
   const { data, refetch } = useQuery({
-    queryKey: ["lowCreditHoldCount"],
+    queryKey: ["opsGroupCount", group],
     queryFn: () =>
       getMyBookingList({
         page: 1,
@@ -19,8 +20,7 @@ export const useLowCreditHoldCount = (enabled: boolean) => {
         orderBy: { dir: "desc", field: "transactedTime" },
         status: BOOKING_STATUS_ENUM.PAID,
         search: null,
-        requireManualConfirm: null,
-        lowCreditHold: true,
+        opsGroup: group,
       }),
     enabled,
     refetchInterval: 60_000,
