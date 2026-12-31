@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { updateCurrencyRate } from "@/graphql/currencyRate";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 type Props = {
   initialValues: CurrencyRateT;
@@ -27,14 +29,21 @@ export default function CurrencyRateForm({
     setMmkRate(initialValues?.mmk);
   }, [initialValues]);
 
+  const runWithStepUp = useStepUp();
+  const [saving, setSaving] = useState(false);
+
   const handleSubmit = async () => {
+    setSaving(true);
     try {
-      await updateCurrencyRate(Number(mmkRate));
+      await runWithStepUp((code) => updateCurrencyRate(Number(mmkRate), code));
       toast.success("Currency rate updated successfully!");
       onSubmit();
     } catch (error) {
+      if (error instanceof StepUpCancelled) return;
       toast.error("Failed to update currency rate");
       console.error("Error updating currency rate:", error);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -70,9 +79,9 @@ export default function CurrencyRateForm({
           Cancel
         </Button>
         <Button
-          loading={loading}
+          loading={loading || saving}
           onClick={handleSubmit}
-          disabled={loading || !mmkRate}
+          disabled={loading || saving || !mmkRate}
         >
           Save Changes
         </Button>

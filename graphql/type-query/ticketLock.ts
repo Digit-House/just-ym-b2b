@@ -19,8 +19,8 @@ mutation LockTickets($bookingId: ID!, $kind: BookingKind!, $reason: String!) {
 `;
 
 export const MARK_BOOKING_REFUNDED = `
-mutation MarkBookingRefunded($bookingId: ID!, $kind: BookingKind!, $note: String!, $amount: Float) {
-  markBookingRefunded(bookingId: $bookingId, kind: $kind, note: $note, amount: $amount) {${LOCK_FIELDS}}
+mutation MarkBookingRefunded($bookingId: ID!, $kind: BookingKind!, $note: String!, $amount: Float, $stepUpCode: String) {
+  markBookingRefunded(bookingId: $bookingId, kind: $kind, note: $note, amount: $amount, stepUpCode: $stepUpCode) {${LOCK_FIELDS}}
 }
 `;
 

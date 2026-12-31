@@ -40,8 +40,8 @@ const mutateLock = async (document: string, field: string, variables: object) =>
 export const lockTickets = (target: Target, reason: string) =>
   mutateLock(LOCK_TICKETS, "lockTickets", { ...target, reason });
 
-export const markBookingRefunded = (target: Target, note: string, amount?: number) =>
-  mutateLock(MARK_BOOKING_REFUNDED, "markBookingRefunded", { ...target, note, amount });
+export const markBookingRefunded = (target: Target, note: string, amount?: number, stepUpCode?: string) =>
+  mutateLock(MARK_BOOKING_REFUNDED, "markBookingRefunded", { ...target, note, amount, stepUpCode });
 
 export const unlockTickets = (target: Target, force?: boolean) =>
   mutateLock(UNLOCK_TICKETS, "unlockTickets", { ...target, force });

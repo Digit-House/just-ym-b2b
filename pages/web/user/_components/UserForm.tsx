@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LockKeyhole } from "lucide-react";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 type UserFormProps = {
   loading: boolean;
@@ -119,6 +120,7 @@ export default function UserForm({
       await onSubmit(values);
       reset();
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     }
   };

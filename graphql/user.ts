@@ -3,6 +3,7 @@ import client from "./client";
 import {
   CHANGE_PASSWORD,
   CREATE_USER,
+  UNLOCK_ACCOUNT,
   Me,
   UPDATE_USER,
   USER_ROLES,
@@ -39,10 +40,11 @@ export const getAllUsers = async (data: UserRolesFilterT) => {
   });
 };
 
-export const postUser = async (payload: UserFormValues) => {
+export const postUser = async (payload: UserFormValues, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(CREATE_USER),
     variables: {
+      stepUpCode,
       data: {
         contactNo: payload.contactNo,
         countryCode: payload.countryCode,
@@ -59,15 +61,24 @@ export const postUser = async (payload: UserFormValues) => {
   });
 };
 
-export const updateUser = async (payload: UserFormValues, userId: string) => {
+export const updateUser = async (payload: UserFormValues, userId: string, stepUpCode?: string) => {
   return client.mutate({
     mutation: warpGql(UPDATE_USER),
     variables: {
+      stepUpCode,
       input: {
         active: payload.active,
         userId: userId,
       },
     },
+  });
+};
+
+export const unlockAccount = async (userId: string) => {
+  return client.mutate({
+    mutation: warpGql(UNLOCK_ACCOUNT),
+    variables: { userId },
+    fetchPolicy: "no-cache",
   });
 };
 

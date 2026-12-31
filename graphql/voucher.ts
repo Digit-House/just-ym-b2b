@@ -53,11 +53,12 @@ export const fetchVoucherList = async ({ pageParam = 1, queryKey }: any) => {
   };
 };
 
-export const submitVoucher = async (data: VoucherCreateInputDTO) => {
+export const submitVoucher = async (data: VoucherCreateInputDTO, stepUpCode?: string) => {
   try {
     const res = await client.mutate({
       mutation: warpGql(SUBMIT_VOUCHER_MUTATION),
       variables: {
+        stepUpCode,
         data: data,
       },
     });
@@ -85,11 +86,12 @@ export const getVoucherDetail = async (id: string) => {
   }
 };
 
-export const updateVoucher = async (data: VoucherUpdateInputDTO) => {
+export const updateVoucher = async (data: VoucherUpdateInputDTO, stepUpCode?: string) => {
   try {
     const res = await client.mutate({
       mutation: warpGql(UPDATE_VOUCHER_MUTATION),
       variables: {
+        stepUpCode,
         data: data,
       },
     });
