@@ -11,6 +11,8 @@ import {
   updateHotelMarkupSetting,
 } from "@/graphql/hotelMarkup";
 import MascotLoader from "@/components/MascotLoader";
+import { StepUpCancelled } from "@/lib/stepUp";
+import { useStepUp } from "@/provider/StepUpProvider";
 
 const QUERY_KEY = ["hotel-markup-setting"];
 
@@ -35,6 +37,7 @@ const validate = (percent: string, floor: string) => {
 
 const HotelMarkup = () => {
   const queryClient = useQueryClient();
+  const runWithStepUp = useStepUp();
   const { data, isLoading, isError, error } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: getHotelMarkupSetting,
@@ -65,11 +68,12 @@ const HotelMarkup = () => {
     if (hasErrors) return;
     setSaving(true);
     try {
-      const res = await updateHotelMarkupSetting(Number(percent), Number(floor));
+      const res = await runWithStepUp((code) => updateHotelMarkupSetting(Number(percent), Number(floor), code));
       queryClient.setQueryData(QUERY_KEY, res);
       setSaved(true);
       toast.success("Hotel markup updated. It applies to new searches only.");
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       const msg =
         err instanceof Error ? err.message : "Failed to update hotel markup";
       setSaveError(msg);
