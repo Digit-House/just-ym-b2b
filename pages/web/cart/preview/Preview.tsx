@@ -401,7 +401,7 @@ const Preview = () => {
                   </div>
                 )}
               </div>
-              {isHeldStatus(opsStatus) ? (
+              {isHeldStatus(opsStatus) || opsStatus === "REFUND_IN_PROGRESS" ? (
                 <div className="grid gap-2 rounded-md border border-red-200 bg-red-50 p-3">
                   <OpsStatusText status={opsStatus} reason={bookingDetail.statusReason} />
                   <HeldBookingActions
@@ -410,6 +410,7 @@ const Preview = () => {
                     reference={bookingDetail.transactionRefNumber}
                     amount={bookingDetail.transactedAmount}
                     currencyCode={bookingDetail.currencyCode}
+                    paymentMethod={bookingDetail.paymentMethod}
                     onUpload={() => fileInputRef.current?.click()}
                     onDone={() => id && void refetchBookingDetail(id)}
                   />

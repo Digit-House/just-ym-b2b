@@ -86,7 +86,13 @@ export const OPS_STATUS: Record<BookingOpsStatus, Info> = {
   CHECKOUT_FAILED: { label: "Checkout failed", tone: "gray", what: "Checkout stopped before the customer could pay. No money was taken.", next: "", actions: [] },
   PAYMENT_FAILED: { label: "Payment failed", tone: "gray", what: "The payment did not go through.", next: "", actions: [] },
   EXPIRED: { label: "Expired", tone: "gray", what: "The customer did not pay in time.", next: "", actions: [] },
-  REFUND_IN_PROGRESS: { label: "Refund in progress", tone: "violet", what: "The refund is running.", next: "", actions: [] },
+  REFUND_IN_PROGRESS: {
+    label: "Refund in progress",
+    tone: "violet",
+    what: "The refund was sent, but it is not confirmed yet.",
+    next: "Card: this updates by itself. MMQR: check the payment portal, then confirm the refund here.",
+    actions: [],
+  },
   REFUNDED: { label: "Refunded", tone: "violet", what: "The money went back to the customer.", next: "", actions: [] },
 };
 

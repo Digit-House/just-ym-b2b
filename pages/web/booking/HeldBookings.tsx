@@ -109,6 +109,7 @@ const HeldBookings = () => {
                 reference={b.transactionRefNumber}
                 amount={b.transactedAmount}
                 currencyCode={b.currencyCode}
+                paymentMethod={b.paymentMethod}
                 onDone={() => void refetch()}
               />
             </li>
