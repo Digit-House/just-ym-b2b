@@ -54,6 +54,7 @@ import BookingFailedApology from "@/pages/web/booking/_component/BookingFailedAp
 import MascotLoader from "@/components/MascotLoader";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import HeldBookingActions from "@/pages/web/booking/_component/HeldBookingActions";
+import TicketLockPanel from "@/pages/web/booking/_component/TicketLockPanel";
 import PdfPageEditor from "./_components/PdfPageEditor";
 import {
   MAX_VOUCHER_BYTES,
@@ -401,7 +402,10 @@ const Preview = () => {
                   </div>
                 )}
               </div>
-              {isHeldStatus(opsStatus) ? (
+              {isOwner && (
+                <TicketLockPanel key={bookingDetail.id} bookingId={bookingDetail.id} kind="TICKET" />
+              )}
+              {isHeldStatus(opsStatus) || opsStatus === "REFUND_IN_PROGRESS" ? (
                 <div className="grid gap-2 rounded-md border border-red-200 bg-red-50 p-3">
                   <OpsStatusText status={opsStatus} reason={bookingDetail.statusReason} />
                   <HeldBookingActions
@@ -410,6 +414,7 @@ const Preview = () => {
                     reference={bookingDetail.transactionRefNumber}
                     amount={bookingDetail.transactedAmount}
                     currencyCode={bookingDetail.currencyCode}
+                    paymentMethod={bookingDetail.paymentMethod}
                     onUpload={() => fileInputRef.current?.click()}
                     onDone={() => id && void refetchBookingDetail(id)}
                   />
