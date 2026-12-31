@@ -50,6 +50,7 @@ import CurrencyRate from "./pages/admin/currencyRate/CurrencyRate";
 import PushNotification from "./pages/admin/pushNotification/PushNotification";
 import HotelMarkup from "./pages/admin/hotelMarkup/HotelMarkup";
 import BookingSettings from "./pages/admin/bookingSettings/BookingSettings";
+import Insights from "./pages/admin/insights/Insights";
 import Checkout from "./pages/web/cart/checkout/Checkout";
 import Preview from "./pages/web/cart/preview/Preview";
 import Vouchers from "./pages/admin/vouchers/Vouchers";
@@ -134,6 +135,7 @@ const App = () => {
               <Route path="currencyRate" element={<CurrencyRate />} />
               <Route path="hotelMarkup" element={<HotelMarkup />} />
               <Route path="bookingSettings" element={<BookingSettings />} />
+              <Route path="insights" element={<Insights />} />
               <Route path="pushNotification" element={<PushNotification />} />
              
               <Route path="vouchers" element={<Vouchers />} />
