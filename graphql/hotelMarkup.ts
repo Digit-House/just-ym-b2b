@@ -22,10 +22,11 @@ export const getHotelMarkupSetting = async () => {
 export const updateHotelMarkupSetting = async (
   percent: number,
   floorThb: number,
+  stepUpCode?: string,
 ) => {
   const res: any = await client.mutate({
     mutation: warpGql(UPDATE_HOTEL_MARKUP_SETTING),
-    variables: { input: { percent, floorThb } },
+    variables: { input: { percent, floorThb }, stepUpCode },
     fetchPolicy: "no-cache",
   });
   return res.data.updateHotelMarkupSetting as HotelMarkupSettingT;

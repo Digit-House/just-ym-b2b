@@ -26,10 +26,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { useWalletStore } from "@/store/useWalletStore";
 import MascotLoader from "@/components/MascotLoader";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 type TopUpStatus = "CONFIRMED" | "PENDING" | "REJECTED";
 
 const TopUp = () => {
+  const runWithStepUp = useStepUp();
   const [topUpData, setTopUpData] = useState<TopUpHistoryT[]>([]);
   const [editTopUp, setEditTopUp] = useState<TopUpHistoryT | null>(null);
   const [total, setTotal] = useState(0);
@@ -94,10 +97,11 @@ const TopUp = () => {
   ) => {
     try {
       setLoading(true);
-      await confirmTopup(id, topUpBalance, status);
+      await runWithStepUp((code) => confirmTopup(id, topUpBalance, status, code));
       setFetchAgain((prev) => !prev);
       setEditTopUp(null);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       toast.error(getErrMsg(err, "message"));
     } finally {
       setLoading(false);

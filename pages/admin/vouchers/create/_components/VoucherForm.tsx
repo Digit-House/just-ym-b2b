@@ -38,6 +38,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getErrMsg } from "@/util/initData";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import { useStepUp } from "@/provider/StepUpProvider";
+import { StepUpCancelled } from "@/lib/stepUp";
 
 type Props = {
   data?: VOUCHER_DETAIL_DATA_TYPE | null;
@@ -47,6 +49,7 @@ const VoucherForm = ({ data }: Props) => {
   const [openStartDate, setOpenStartDate] = useState(false);
   const [openEndDate, setOpenEndDate] = useState(false);
   const [loading, setLoading] = useState(false);
+  const runWithStepUp = useStepUp();
   const navigate = useNavigate();
   const {
     register,
@@ -158,13 +161,14 @@ const VoucherForm = ({ data }: Props) => {
           : [],
       };
       try {
-        const res = await updateVoucher(updateData);
+        const res = await runWithStepUp((code) => updateVoucher(updateData, code));
         if (res.data) {
           toast.success("Successfully Updated");
           reset();
           navigate("/vouchers");
         }
       } catch (err: any) {
+        if (err instanceof StepUpCancelled) return;
         toast.error(getErrMsg(err, "message"));
       } finally {
         setLoading(false);
@@ -201,13 +205,14 @@ const VoucherForm = ({ data }: Props) => {
           : null,
       };
       try {
-        const res = await submitVoucher(data);
+        const res = await runWithStepUp((code) => submitVoucher(data, code));
         if (res.data) {
           toast.success("Successfully Submitted");
           reset();
           navigate("/vouchers");
         }
       } catch (err: any) {
+        if (err instanceof StepUpCancelled) return;
         toast.error(getErrMsg(err, "message"));
       } finally {
         setLoading(false);
