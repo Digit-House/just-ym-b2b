@@ -22,6 +22,8 @@ import {
   unlockTickets,
 } from "@/graphql/ticketLock";
 import { LOCK_REASON_TEXT, lockError, parseAmount } from "@/lib/ticketLock";
+import { StepUpCancelled } from "@/lib/stepUp";
+import { useStepUp } from "@/provider/StepUpProvider";
 import { useUser } from "@/provider/UserProvider";
 
 type Props = { bookingId: string; kind: BookingKindT };
@@ -53,6 +55,7 @@ const TicketLockPanel = ({ bookingId, kind }: Props) => {
   const { user } = useUser();
   const isOwner = user?.type === "OWNER";
   const queryClient = useQueryClient();
+  const runWithStepUp = useStepUp();
   const queryKey = ["ticket-lock", kind, bookingId];
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey,
@@ -101,7 +104,9 @@ const TicketLockPanel = ({ bookingId, kind }: Props) => {
   const send = (current: Action): Promise<TicketLockStateT> => {
     const target = { bookingId, kind };
     if (current === "lock") return lockTickets(target, text.trim());
-    if (current === "refund") return markBookingRefunded(target, text.trim(), parsedAmount ?? undefined);
+    if (current === "refund") {
+      return runWithStepUp((code) => markBookingRefunded(target, text.trim(), parsedAmount ?? undefined, code));
+    }
     return unlockTickets(target, forceText ? true : undefined);
   };
 
@@ -116,6 +121,7 @@ const TicketLockPanel = ({ bookingId, kind }: Props) => {
       );
       setAction(null);
     } catch (err) {
+      if (err instanceof StepUpCancelled) return;
       const failure = lockError(err);
       if (failure.type === "force") setForceText(failure.text);
       else if (failure.type === "stale") {

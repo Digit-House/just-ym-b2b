@@ -127,10 +127,15 @@ const HeldBookingActions = ({ transactionId, status, onUpload, reference, amount
       const c = String(getErrMsg(err as any, "code") ?? "");
       const m = String(getErrMsg(err as any, "message") ?? "");
       const is = (k: string) => c.includes(k) || m.includes(k);
-      if (is("TWO_FACTOR_REQUIRED")) {
+      if (is("OWNER_2FA_NOT_ENROLLED")) {
+        setError("Turn on two-factor authentication for your account first (Settings, General).");
+      } else if (is("STEP_UP_RATE_LIMITED")) {
+        setCode("");
+        setError("Too many wrong codes. Wait 15 minutes.");
+      } else if (is("TWO_FACTOR_REQUIRED") || is("STEP_UP_CODE_REQUIRED")) {
         setNeedCode(true);
         setError("Enter your 6-digit authenticator code.");
-      } else if (is("TWO_FACTOR_INVALID")) {
+      } else if (is("TWO_FACTOR_INVALID") || is("STEP_UP_CODE_INVALID")) {
         setCode("");
         setError("That code is not valid. Try the next code.");
       } else if (is("NOT_HELD") || is("ALREADY_REFUNDED")) {
