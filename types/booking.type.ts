@@ -172,6 +172,7 @@ export type BookingSummaryFindInputT = {
   purchasedTo?: string;
   /** OWNER-only; NONE = never sent */
   cardVerificationStatus?: CardVerificationFilter;
+  ticketsLocked?: boolean;
 };
 
 export type BookingSummaryT = {

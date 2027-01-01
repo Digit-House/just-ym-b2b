@@ -7,6 +7,7 @@ import MapCard from "./MapCard";
 import ResellerCard from "./ResellerCard";
 import PaymentsCard from "./PaymentsCard";
 import SearchCard from "./SearchCard";
+import StepsCard from "./StepsCard";
 import TicketsCard from "./TicketsCard";
 import TrendCard from "./TrendCard";
 import { SHOP_METRICS } from "./trendMetrics";
@@ -24,6 +25,7 @@ const InsightsContent = ({ data }: { data: ShopInsightsT }) => (
     ) : (
       <>
         <TrendCard daily={data.daily} metrics={SHOP_METRICS} />
+        <StepsCard steps={data.steps} since={data.stepsSince} />
         <TicketsCard products={data.products} />
         <MapCard countries={data.countries} places={data.places} />
         <AudienceCards data={data} />

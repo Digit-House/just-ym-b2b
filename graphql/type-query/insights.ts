@@ -21,6 +21,8 @@ query ShopInsights($from: String, $to: String) {
   shopInsights(from: $from, to: $to) {
     from
     to
+    steps { step visits }
+    stepsSince
     current {${PERIOD_FIELDS}}
     previous {${PERIOD_FIELDS}}
     daily {

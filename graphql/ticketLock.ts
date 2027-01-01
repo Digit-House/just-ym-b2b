@@ -1,6 +1,7 @@
 import { warpGql } from "@/util";
 import client from "./client";
 import {
+  GET_TICKET_ACCESS_LOGS,
   GET_TICKET_LOCK_STATE,
   LOCK_TICKETS,
   MARK_BOOKING_REFUNDED,
@@ -26,6 +27,27 @@ export const getTicketLockState = async (target: Target) => {
     fetchPolicy: "no-cache",
   });
   return res.data.ticketLockState as TicketLockStateT;
+};
+
+export type TicketLogRowT = {
+  id: string;
+  kind: string;
+  createdAt: string;
+  actorName: string | null;
+  guestId: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  targetEmail: string | null;
+  reason: string | null;
+};
+
+export const getTicketAccessLogs = async (bookingId: string, kind: string | undefined, page: number) => {
+  const res: any = await client.query({
+    query: warpGql(GET_TICKET_ACCESS_LOGS),
+    variables: { bookingId, kind, page },
+    fetchPolicy: "no-cache",
+  });
+  return res.data.ticketAccessLogs as { total: number; pageSize: number; items: TicketLogRowT[] };
 };
 
 const mutateLock = async (document: string, field: string, variables: object) => {

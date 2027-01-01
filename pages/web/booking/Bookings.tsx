@@ -44,14 +44,10 @@ const STATUS_OPTIONS: SortOption[] = [
   { label: "All", value: "ALL" },
 ];
 
-// OWNER-only card-check filter, sent as myBookings `cardVerificationStatus` (ALL = no filter).
-const CARD_CHECK_OPTIONS: SortOption[] = [
+// OWNER-only: tickets locked by an owner, a recorded refund, a fraud warning or a dispute (myBookings `ticketsLocked`).
+const LOCK_OPTIONS: SortOption[] = [
   { label: "All", value: "ALL" },
-  { label: "Not sent", value: "NONE" },
-  { label: "Sent", value: "SENT" },
-  { label: "Verified", value: "VERIFIED" },
-  { label: "Not verified", value: "FAILED" },
-  { label: "Expired", value: "EXPIRED" },
+  { label: "Locked", value: "LOCKED" },
 ];
 
 // OWNER-only: bookings whose ticket is ready and only need the owner's confirm. Kept in the URL (?confirm=1) so the sidebar badge can link here.
@@ -96,10 +92,11 @@ export default function Bookings() {
       ? storedFilters.status
       : "PAID",
   );
-  const [cardCheck, setCardCheck] = useState("ALL");
+  const [lockedOnly, setLockedOnly] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const needsConfirm = isAdmin && searchParams.get("confirm") === "1";
-  const setNeedsConfirm = (v: string) =>
+  const setNeedsConfirm = (v: string) => {
+    if (v === "NEEDS") setLockedOnly(false); // that list comes from another query without the lock filter
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p);
@@ -109,6 +106,13 @@ export default function Bookings() {
       },
       { replace: true },
     );
+  };
+  const chooseLocked = (v: string) => {
+    setLockedOnly(v === "LOCKED");
+    if (v !== "LOCKED") return;
+    setStatus("ALL"); // a refunded booking can be locked too
+    setNeedsConfirm("ALL");
+  };
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialogIds, setDialogIds] = useState<string[] | null>(null);
   const [kind, setKind] = useState<string>(storedFilters?.kind || "ALL");
@@ -149,7 +153,7 @@ export default function Bookings() {
         bucket: isAdmin || bucket === "ALL" ? undefined : bucket,
         status: isAdmin ? status : undefined,
         owner: isAdmin,
-        cardCheck: isAdmin && cardCheck !== "ALL" ? cardCheck : undefined,
+        ticketsLocked: (isAdmin && lockedOnly && !needsConfirm) || undefined,
         opsGroup: needsConfirm ? "NEEDS_CONFIRMATION" : undefined,
         kind,
         sort,
@@ -194,7 +198,7 @@ export default function Bookings() {
     setSort("desc");
     setBucket("ALL");
     setStatus("PAID");
-    setCardCheck("ALL");
+    setLockedOnly(false);
     setNeedsConfirm("ALL");
     setKind("ALL");
     setSearch("");
@@ -205,7 +209,7 @@ export default function Bookings() {
   const filtersChanged =
     sort !== "desc" ||
     (isAdmin ? status !== "PAID" : bucket !== "ALL") ||
-    (isAdmin && cardCheck !== "ALL") ||
+    (isAdmin && lockedOnly) ||
     needsConfirm ||
     kind !== "ALL" ||
     search !== "" ||
@@ -268,10 +272,10 @@ export default function Bookings() {
           )}
           {isAdmin && (
             <SortSelect
-              options={CARD_CHECK_OPTIONS}
-              value={cardCheck}
-              onChange={setCardCheck}
-              label="Card check:"
+              options={LOCK_OPTIONS}
+              value={lockedOnly && !needsConfirm ? "LOCKED" : "ALL"}
+              onChange={chooseLocked}
+              label="Tickets:"
             />
           )}
           {isAdmin && (

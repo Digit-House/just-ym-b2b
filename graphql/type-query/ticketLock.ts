@@ -12,6 +12,16 @@ query TicketLockState($bookingId: ID!, $kind: BookingKind!) {
 }
 `;
 
+export const GET_TICKET_ACCESS_LOGS = `
+query TicketAccessLogs($bookingId: ID!, $kind: TicketAccessKind, $page: Int!) {
+  ticketAccessLogs(bookingId: $bookingId, kind: $kind, page: $page) {
+    total
+    pageSize
+    items { id kind createdAt actorName guestId ip userAgent targetEmail reason }
+  }
+}
+`;
+
 export const LOCK_TICKETS = `
 mutation LockTickets($bookingId: ID!, $kind: BookingKind!, $reason: String!) {
   lockTickets(bookingId: $bookingId, kind: $kind, reason: $reason) {${LOCK_FIELDS}}

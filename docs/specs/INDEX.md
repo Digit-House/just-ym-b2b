@@ -8,3 +8,4 @@
 | voice-typing.md | Voice typing on ticket edit fields: in-browser Burmese model, English via browser speech, opt-in. | 2026-12-16 |
 | ticket-calendar.md | Ticket calendar: closed/sold-out days disabled; strip opens on first open day of two loaded months | 2026-12-23 |
 | insights.md | Dashboard at "/": owner shop numbers, map and visitors; reseller own sales | 2027-01-01 |
+| bookings-owner.md | Owner Bookings filters: payment status, ticket lock, confirmation, booked; ticket log dialog | 2027-01-01 |

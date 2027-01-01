@@ -44,6 +44,8 @@ export type InsightsPaymentT = {
 export type ShopInsightsT = {
   from: string;
   to: string;
+  steps: { step: string; visits: number }[];
+  stepsSince: string | null;
   current: InsightsPeriodT;
   previous: InsightsPeriodT;
   daily: InsightsDayT[];

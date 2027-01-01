@@ -25,6 +25,7 @@ import { LOCK_REASON_TEXT, lockError, parseAmount } from "@/lib/ticketLock";
 import { StepUpCancelled } from "@/lib/stepUp";
 import { useStepUp } from "@/provider/StepUpProvider";
 import { useUser } from "@/provider/UserProvider";
+import TicketLogDialog from "./TicketLogDialog";
 
 type Props = { bookingId: string; kind: BookingKindT };
 
@@ -166,6 +167,7 @@ const TicketLockPanel = ({ bookingId, kind }: Props) => {
             Unlock tickets
           </Button>
         )}
+        <TicketLogDialog bookingId={bookingId} />
       </div>
       <Dialog open={!!action} onOpenChange={(o) => !o && close()}>
         {action && (

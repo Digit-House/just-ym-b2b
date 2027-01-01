@@ -159,7 +159,7 @@ const transactionToSummary = (t: MY_BOOKING_DATA_TYPE): BookingSummaryT => {
 export const fetchMyBookings = async ({ pageParam = 1, queryKey }: any) => {
   const [
     ,
-    { bucket, status, kind, sort, search, purchasedFrom, purchasedTo, cardCheck, owner, opsGroup },
+    { bucket, status, kind, sort, search, purchasedFrom, purchasedTo, ticketsLocked, owner, opsGroup },
   ] = queryKey;
   const limit = 10;
   if (owner && opsGroup) {
@@ -188,7 +188,7 @@ export const fetchMyBookings = async ({ pageParam = 1, queryKey }: any) => {
     search: search || undefined,
     purchasedFrom: purchasedFrom || undefined,
     purchasedTo: purchasedTo || undefined,
-    cardVerificationStatus: owner ? cardCheck || undefined : undefined,
+    ticketsLocked: owner ? ticketsLocked : undefined,
     },
     !!owner,
   );
