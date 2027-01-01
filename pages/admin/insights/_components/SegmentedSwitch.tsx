@@ -8,7 +8,7 @@ type Props<T extends string | number> = {
 };
 
 const SegmentedSwitch = <T extends string | number>({ label, options, value, onChange }: Props<T>) => (
-  <div role="group" aria-label={label} className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
+  <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg border border-gray-200 bg-white p-1">
     {options.map((option) => (
       <button
         key={option.value}

@@ -1,6 +1,6 @@
 import { warpGql } from "@/util";
 import client from "./client";
-import { GET_SHOP_INSIGHTS } from "./type-query/insights";
+import { GET_MY_SALES, GET_SHOP_INSIGHTS, GET_SHOP_TRAFFIC } from "./type-query/insights";
 
 export type InsightsPeriodT = {
   views: number;
@@ -11,6 +11,7 @@ export type InsightsPeriodT = {
   revenue: number;
   ticketRevenue: number;
   hotelRevenue: number;
+  profit: number;
 };
 
 export type InsightsDayT = {
@@ -50,13 +51,64 @@ export type ShopInsightsT = {
   topSearches: InsightsSearchT[];
   missedSearches: InsightsSearchT[];
   payments: InsightsPaymentT[];
+  countries: { country: string; views: number; orders: number; revenue: number }[];
+  places: InsightsPlaceT[];
+  devices: { device: string; views: number; orders: number }[];
+  destinations: { city: string; country: string; tickets: number; revenue: number }[];
+  customers: { newCustomers: number; returningCustomers: number };
+  leadTimes: { bucket: string; orders: number }[];
+  resellers: { orders: number; ticketsSold: number; revenue: number; profit: number };
 };
 
-export const getShopInsights = async (days: number) => {
-  const res: any = await client.query({
-    query: warpGql(GET_SHOP_INSIGHTS),
-    variables: { days },
+export type InsightsPlaceT = {
+  country: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+  views: number;
+  orders: number;
+  revenue: number;
+};
+
+type NamedVisitorsT = { name: string; visitors: number };
+
+export type ShopTrafficT = {
+  status: "OK" | "NOT_CONNECTED" | "FAILED";
+  visitors: number;
+  sessions: number;
+  channels: NamedVisitorsT[];
+  referrers: NamedVisitorsT[];
+  steps: { step: string; visitors: number }[];
+};
+
+export type SalesPeriodT = {
+  orders: number;
+  ticketOrders: number;
+  hotelOrders: number;
+  ticketsSold: number;
+  amount: number;
+};
+
+export type MySalesT = {
+  from: string;
+  to: string;
+  current: SalesPeriodT;
+  previous: SalesPeriodT;
+  daily: { day: string; orders: number; amount: number }[];
+  products: { productId: string; name: string; tickets: number; amount: number }[];
+};
+
+type RangeT = { from: string; to: string };
+
+const run = async <T>(query: string, field: string, { from, to }: RangeT) => {
+  const res = await client.query<Record<string, T>>({
+    query: warpGql(query),
+    variables: { from, to },
     fetchPolicy: "no-cache",
   });
-  return res.data.shopInsights as ShopInsightsT;
+  return res.data![field];
 };
+
+export const getShopInsights = (range: RangeT) => run<ShopInsightsT>(GET_SHOP_INSIGHTS, "shopInsights", range);
+export const getShopTraffic = (range: RangeT) => run<ShopTrafficT>(GET_SHOP_TRAFFIC, "shopTraffic", range);
+export const getMySales = (range: RangeT) => run<MySalesT>(GET_MY_SALES, "mySales", range);

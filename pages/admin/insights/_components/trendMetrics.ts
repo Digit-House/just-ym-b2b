@@ -1,12 +1,21 @@
-import type { InsightsDayT } from "@/graphql/insights";
 import { formatPrice } from "@/lib/utils";
 import { count, fullDay } from "@/lib/insights";
 
-export type MetricT = "revenue" | "orders" | "views";
+export type Metric<K extends string> = {
+  label: string;
+  series: { key: K; name: string; color: string }[];
+  format: (n: number) => string;
+};
+export type Metrics<K extends string> = Record<string, Metric<K>>;
+export type TrendDay<K extends string> = { day: string } & Record<K, number>;
 
-type Series = { key: Exclude<keyof InsightsDayT, "day">; name: string; color: string };
+const single = <K extends string>(label: string, key: K, format: (n: number) => string = count): Metric<K> => ({
+  label,
+  series: [{ key, name: label, color: "#4f46e5" }],
+  format,
+});
 
-export const METRICS: Record<MetricT, { label: string; series: Series[]; format: (n: number) => string }> = {
+export const SHOP_METRICS: Metrics<"ticketRevenue" | "hotelRevenue" | "orders" | "views"> = {
   revenue: {
     label: "Revenue",
     series: [
@@ -15,19 +24,23 @@ export const METRICS: Record<MetricT, { label: string; series: Series[]; format:
     ],
     format: (n) => formatPrice(n),
   },
-  orders: { label: "Orders", series: [{ key: "orders", name: "Orders", color: "#4f46e5" }], format: count },
-  views: { label: "Views", series: [{ key: "views", name: "Views", color: "#4f46e5" }], format: count },
+  orders: single("Orders", "orders"),
+  views: single("Views", "views"),
+};
+
+export const SALES_METRICS: Metrics<"amount" | "orders"> = {
+  sales: single("Sales", "amount", (n) => formatPrice(n)),
+  orders: single("Orders", "orders"),
 };
 
 /** Total and busiest day in words, for readers who cannot see the bars. */
-export const trendSummary = (daily: InsightsDayT[], metric: MetricT) => {
-  const { label, series, format } = METRICS[metric];
+export const trendSummary = <K extends string>(daily: TrendDay<K>[], { label, series, format }: Metric<K>) => {
   const totals = daily.map((d) => series.reduce((sum, s) => sum + d[s.key], 0));
   const total = totals.reduce((a, b) => a + b, 0);
   if (total === 0) return { total, text: `No ${label.toLowerCase()} in this period.` };
   const best = totals.indexOf(Math.max(...totals));
   return {
     total,
-    text: `${label} over ${daily.length} days: ${format(total)} in total. Highest on ${fullDay(daily[best].day)} with ${format(totals[best])}.`,
+    text: `${label} over ${daily.length} ${daily.length === 1 ? "day" : "days"}: ${format(total)} in total. Highest on ${fullDay(daily[best].day)} with ${format(totals[best])}.`,
   };
 };

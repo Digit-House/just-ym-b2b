@@ -9,13 +9,20 @@ const KpiGrid = ({ data }: { data: ShopInsightsT }) => {
   const { current, previous } = data;
   const days = data.daily.length;
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <KpiCard
         title="Revenue"
         value={formatPrice(current.revenue)}
         detail={`Tickets ${formatPrice(current.ticketRevenue)} · Hotels ${formatPrice(current.hotelRevenue)}`}
         current={current.revenue}
         previous={previous.revenue}
+        days={days}
+      />
+      <KpiCard
+        title="Profit"
+        value={formatPrice(current.profit)}
+        current={current.profit}
+        previous={previous.profit}
         days={days}
       />
       <KpiCard

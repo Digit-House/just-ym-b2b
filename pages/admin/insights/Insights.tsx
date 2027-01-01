@@ -1,22 +1,22 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
 import PageContainer from "@/components/PageContainer";
-import PageHeader from "@/components/PageHeader";
 import { getShopInsights } from "@/graphql/insights";
-import { PERIODS, fullDay, parseDays } from "@/lib/insights";
+import { useUser } from "@/provider/UserProvider";
+import DashboardHeader from "@/pages/web/dashboard/_components/DashboardHeader";
+import { usePeriod } from "@/pages/web/dashboard/_components/usePeriod";
 import InsightsContent from "./_components/InsightsContent";
 import InsightsError from "./_components/InsightsError";
 import InsightsSkeleton from "./_components/InsightsSkeleton";
-import SegmentedSwitch from "./_components/SegmentedSwitch";
-
-const OPTIONS = PERIODS.map((value) => ({ value, label: `${value} days` }));
+import TrafficSection from "./_components/TrafficSection";
 
 const Insights = () => {
-  const [params, setParams] = useSearchParams();
-  const days = parseDays(params.get("days"));
+  const { user } = useUser();
+  const state = usePeriod();
+  const { from, to } = state.period;
+  // Keyed by user and days: a late answer lands in its own entry and never replaces newer numbers.
   const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
-    queryKey: ["shop-insights", days],
-    queryFn: () => getShopInsights(days),
+    queryKey: ["shop-insights", user?.id, from, to],
+    queryFn: () => getShopInsights({ from, to }),
     placeholderData: keepPreviousData,
     retry: 1,
     staleTime: 5 * 60 * 1000,
@@ -36,24 +36,15 @@ const Insights = () => {
 
   return (
     <PageContainer>
-      <div className="flex flex-col gap-x-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <PageHeader title="Insights" des="How the website and app are doing. Reseller orders are not included." />
-        </div>
-        <div className="mb-5 flex flex-col items-start gap-2 sm:items-end">
-          <SegmentedSwitch
-            label="Period"
-            options={OPTIONS}
-            value={days}
-            onChange={(value) => setParams({ days: String(value) }, { replace: true })}
-          />
-          <p className="min-h-5 text-sm text-gray-500">
-            {data && `${fullDay(data.from)} – ${fullDay(data.to)}`}
-          </p>
-        </div>
+      <DashboardHeader
+        subtitle="How the website and app are doing. Reseller sales have their own card."
+        selfSale={false}
+        {...state}
+      />
+      <div className="flex flex-col gap-4">
+        {body()}
+        <TrafficSection from={from} to={to} />
       </div>
-
-      {body()}
     </PageContainer>
   );
 };

@@ -9,8 +9,8 @@ const Block = ({ className }: { className: string }) => (
 const InsightsSkeleton = () => (
   <div role="status" className="flex flex-col gap-4">
     <span className="sr-only">Loading the numbers</span>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {[0, 1, 2, 3].map((i) => (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2, 3, 4].map((i) => (
         <Block key={i} className="h-[148px]" />
       ))}
     </div>

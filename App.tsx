@@ -15,7 +15,7 @@ import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 import Login from "./pages/auth/Login";
-import Reports from "./pages/web/Reports";
+import Home from "./pages/web/dashboard/Home";
 import KYCWizard from "./pages/web/KYCWizard";
 import UserTickets from "./pages/web/ticket/Tickets";
 import Hotels from "./pages/web/hotel/Hotels";
@@ -50,7 +50,6 @@ import CurrencyRate from "./pages/admin/currencyRate/CurrencyRate";
 import PushNotification from "./pages/admin/pushNotification/PushNotification";
 import HotelMarkup from "./pages/admin/hotelMarkup/HotelMarkup";
 import BookingSettings from "./pages/admin/bookingSettings/BookingSettings";
-import Insights from "./pages/admin/insights/Insights";
 import Checkout from "./pages/web/cart/checkout/Checkout";
 import Preview from "./pages/web/cart/preview/Preview";
 import Vouchers from "./pages/admin/vouchers/Vouchers";
@@ -76,6 +75,9 @@ const ErrorRedirectHandler = () => {
   return null;
 };
 
+// Old "Insights" links keep their period.
+const InsightsRedirect = () => <Navigate to={{ pathname: "/", search: useLocation().search }} replace />;
+
 const App = () => {
   return (
     <UserProvider>
@@ -91,7 +93,7 @@ const App = () => {
           {/* 🔐 Protected */}
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
-              <Route index element={<Reports />} />
+              <Route index element={<Home />} />
               <Route path="tickets" element={<UserTickets />} />
               <Route path="tickets/:id" element={<TicketDetailPage />} />
               <Route path="tickets/user-info" element={<UserInfoPage />} />
@@ -135,7 +137,7 @@ const App = () => {
               <Route path="currencyRate" element={<CurrencyRate />} />
               <Route path="hotelMarkup" element={<HotelMarkup />} />
               <Route path="bookingSettings" element={<BookingSettings />} />
-              <Route path="insights" element={<Insights />} />
+              <Route path="insights" element={<InsightsRedirect />} />
               <Route path="pushNotification" element={<PushNotification />} />
              
               <Route path="vouchers" element={<Vouchers />} />

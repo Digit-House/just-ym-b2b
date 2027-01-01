@@ -1,15 +1,20 @@
 import EmptyState from "@/components/EmptyState";
 import type { ShopInsightsT } from "@/graphql/insights";
 import { hasNoData } from "@/lib/insights";
+import AudienceCards from "./AudienceCards";
 import KpiGrid from "./KpiGrid";
+import MapCard from "./MapCard";
+import ResellerCard from "./ResellerCard";
 import PaymentsCard from "./PaymentsCard";
 import SearchCard from "./SearchCard";
 import TicketsCard from "./TicketsCard";
 import TrendCard from "./TrendCard";
+import { SHOP_METRICS } from "./trendMetrics";
 
 const InsightsContent = ({ data }: { data: ShopInsightsT }) => (
   <div className="flex flex-col gap-4">
     <KpiGrid data={data} />
+    <ResellerCard resellers={data.resellers} />
     {hasNoData(data) ? (
       <EmptyState
         className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm"
@@ -18,8 +23,10 @@ const InsightsContent = ({ data }: { data: ShopInsightsT }) => (
       />
     ) : (
       <>
-        <TrendCard daily={data.daily} />
+        <TrendCard daily={data.daily} metrics={SHOP_METRICS} />
         <TicketsCard products={data.products} />
+        <MapCard countries={data.countries} places={data.places} />
+        <AudienceCards data={data} />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <SearchCard title="Top searches" empty="No searches yet" rows={data.topSearches} />
           <SearchCard

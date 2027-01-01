@@ -1,14 +1,13 @@
 import { useReducedMotion } from "framer-motion";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { InsightsDayT } from "@/graphql/insights";
 import { fullDay, shortDay, shortNumber } from "@/lib/insights";
-import { METRICS, type MetricT } from "./trendMetrics";
+import type { Metric, TrendDay } from "./trendMetrics";
 
-type Props = { daily: InsightsDayT[]; metric: MetricT };
+type Props<K extends string> = { daily: TrendDay<K>[]; metric: Metric<K> };
 
-const TrendChart = ({ daily, metric }: Props) => {
+const TrendChart = <K extends string>({ daily, metric }: Props<K>) => {
   const reduced = useReducedMotion();
-  const { label, series, format } = METRICS[metric];
+  const { label, series, format } = metric;
   return (
     <div className="h-72 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">

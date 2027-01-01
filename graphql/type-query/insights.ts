@@ -7,6 +7,7 @@ const PERIOD_FIELDS = `
   revenue
   ticketRevenue
   hotelRevenue
+  profit
 `;
 
 const SEARCH_FIELDS = `
@@ -16,8 +17,8 @@ const SEARCH_FIELDS = `
 `;
 
 export const GET_SHOP_INSIGHTS = `
-query ShopInsights($days: Int!) {
-  shopInsights(days: $days) {
+query ShopInsights($from: String, $to: String) {
+  shopInsights(from: $from, to: $to) {
     from
     to
     current {${PERIOD_FIELDS}}
@@ -46,6 +47,47 @@ query ShopInsights($days: Int!) {
       notPaid
       successRate
     }
+    countries { country views orders revenue }
+    places { country city lat lng views orders revenue }
+    devices { device views orders }
+    destinations { city country tickets revenue }
+    customers { newCustomers returningCustomers }
+    leadTimes { bucket orders }
+    resellers { orders ticketsSold revenue profit }
+  }
+}
+`;
+
+export const GET_SHOP_TRAFFIC = `
+query ShopTraffic($from: String!, $to: String!) {
+  shopTraffic(from: $from, to: $to) {
+    status
+    visitors
+    sessions
+    channels { name visitors }
+    referrers { name visitors }
+    steps { step visitors }
+  }
+}
+`;
+
+const SALES_FIELDS = `
+  orders
+  ticketOrders
+  hotelOrders
+  ticketsSold
+  amount
+`;
+
+export const GET_MY_SALES = `
+query MySales($from: String!, $to: String!) {
+  mySales(from: $from, to: $to) {
+    from
+    to
+    current {${SALES_FIELDS}}
+    previous {${SALES_FIELDS}}
+    daily { day orders amount }
+    products { productId name tickets amount }
   }
 }
 `;

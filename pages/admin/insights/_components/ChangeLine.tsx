@@ -25,7 +25,7 @@ const ChangeLine = ({ current, previous, days }: Props) => {
           look.text
         )}
       </span>
-      <span className="text-gray-500">vs previous {days} days</span>
+      <span className="text-gray-500">{days === 1 ? "vs the day before" : `vs previous ${days} days`}</span>
     </p>
   );
 };

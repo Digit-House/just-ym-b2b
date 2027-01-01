@@ -7,18 +7,12 @@ import {
   hasNoData,
   isOutdatedServer,
   nextSort,
-  parseDays,
   paymentName,
   shortDay,
   shortNumber,
   sortProducts,
   viewedNotBought,
 } from "../insights.ts";
-
-test("?days= keeps 7, 30 and 90 and turns everything else into 30", () => {
-  assert.deepEqual(["7", "30", "90"].map(parseDays), [7, 30, 90]);
-  for (const raw of [null, "", "14", "-7", "7.0", "abc", "900"]) assert.equal(parseDays(raw), 30);
-});
 
 test("change against the previous period", () => {
   assert.deepEqual(change(0, 0), { kind: "same" });
@@ -80,6 +74,7 @@ test("an outdated API is recognised from the message or the 400 body", () => {
   const text = 'Cannot query field "shopInsights" on type "Query".';
   assert.equal(isOutdatedServer(new Error(text)), true);
   assert.equal(isOutdatedServer(Object.assign(new Error("status code 400"), { bodyText: text })), true);
+  assert.equal(isOutdatedServer(new Error('Unknown argument "from" on field "Query.shopInsights".')), true);
   assert.equal(isOutdatedServer(new Error("Failed to fetch")), false);
   assert.equal(isOutdatedServer(null), false);
 });

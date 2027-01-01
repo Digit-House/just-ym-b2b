@@ -1,10 +1,3 @@
-export const PERIODS = [7, 30, 90] as const;
-export type PeriodT = (typeof PERIODS)[number];
-
-/** `?days=` from the URL; anything but an offered period falls back to 30. */
-export const parseDays = (raw: string | null): PeriodT =>
-  PERIODS.find((p) => String(p) === raw) ?? 30;
-
 export type ChangeT =
   | { kind: "new" }
   | { kind: "same" }
@@ -81,7 +74,7 @@ export const shortDay = dayFormat({ day: "numeric", month: "short" });
 export const isOutdatedServer = (error: unknown) => {
   if (!(error instanceof Error)) return false;
   const body = "bodyText" in error ? String(error.bodyText) : "";
-  return `${error.message} ${body}`.includes("Cannot query field");
+  return /Cannot query field|Unknown argument/.test(`${error.message} ${body}`);
 };
 
 type InsightsActivity = {

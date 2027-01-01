@@ -1,19 +1,4 @@
-import { Booking, ChartDataPoint, Ticket, Voucher } from './types';
-
-export const REVENUE_DATA: ChartDataPoint[] = [
-  { name: 'Jan', value1: 45000, value2: 30000, value3: 15000 },
-  { name: 'Feb', value1: 75000, value2: 38000, value3: 19000 },
-  { name: 'Mar', value1: 50000, value2: 32000, value3: 16000 },
-  { name: 'Apr', value1: 90000, value2: 45000, value3: 22000 },
-  { name: 'May', value1: 38000, value2: 25000, value3: 12000 },
-  { name: 'Jun', value1: 95000, value2: 50000, value3: 25000 },
-  { name: 'Jul', value1: 85000, value2: 42000, value3: 21000 },
-  { name: 'Aug', value1: 80000, value2: 39000, value3: 19000 },
-  { name: 'Sep', value1: 75000, value2: 36000, value3: 18000 },
-  { name: 'Oct', value1: 85000, value2: 42000, value3: 21000 },
-  { name: 'Nov', value1: 75000, value2: 37000, value3: 18000 },
-  { name: 'Dec', value1: 95000, value2: 50000, value3: 25000 },
-];
+import { Booking, Ticket, Voucher } from './types';
 
 export const TICKETS: Ticket[] = [
   {

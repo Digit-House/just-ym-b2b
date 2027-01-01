@@ -16,7 +16,6 @@ import {
   Percent,
   Settings,
   Ticket,
-  TrendingUp,
   UserPlus,
   UserRoundCog,
   Users2,
@@ -38,12 +37,6 @@ export const NAV_CONFIG: NavItem[] = [
     path: "/",
     icon: BarChart3,
     types: "ALL",
-  },
-  {
-    label: "Insights",
-    path: "/insights",
-    icon: TrendingUp,
-    types: ["OWNER"],
   },
   {
     label: "Categories",

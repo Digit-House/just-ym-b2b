@@ -1,20 +1,24 @@
-# Owner insights page
+# Dashboard (owner insights and reseller sales)
 
-Last Updated: 2026-12-25
+Last Updated: 2027-01-01
 
-Status: built on `feat/insights`, not merged. Needs the API with `shopInsights` first; on an older API the page says the server needs an update.
+Status: panel built on `develop`, not committed. Needs the API with `shopInsights(from, to)`, `shopTraffic` and `mySales` first; on an older API the page says the server needs an update.
 
-- Route `/insights`, menu item "Insights", owner only (`types/navitem.type.ts`; the API refuses everyone else too).
-- Shows revenue, paid orders, tickets sold and ticket views against the period before, a chart per day, tickets, top searches, searches without a result, and payment success per method.
-- Period 7, 30 or 90 days is kept in the address (`?days=`); anything else falls back to 30.
-- Reseller orders are not included. Amounts are THB. Days are Bangkok days.
+- One menu item "Dashboard" at `/`. Owner: shop numbers. Reseller: own sales. Content editor: redirected to `/content-tickets`. `/insights` redirects to `/` with its query.
+- Period: `?period=7d|30d|month` or `?from=&to=` (max 366 days); default 30 days; old `?days=` still works. All days are Bangkok days.
+- Both pages export CSV for the chosen period (reseller: own sales only).
+- Owner: revenue, profit, a separate reseller sales card (not part of the other numbers; profit never shows to resellers), orders, tickets, views, trend, tickets, world map and top countries, devices, new and returning customers, destinations, booking lead time, searches, payments, website visitors.
+- Owner numbers leave out reseller orders. Amounts are THB.
 
-| Case | What the owner sees |
+| Case | What the user sees |
 |---|---|
 | Ticket with fewer than 20 views | A dash, "Too few views" |
 | 50 or more views and no order | "Viewed, not bought" |
 | Nothing in the period before | "New" |
 | Switching the period | Old numbers dimmed until the new ones arrive |
 | Request failed | "Couldn't load the numbers" with "Try again" |
+| Visitor analytics not connected | "Not connected yet" on that card only |
+| Visitor analytics failed | "Website visitors could not be loaded." with "Retry" |
+| No location data | A note that location is collected from now on |
 
-Code: `pages/admin/insights/`, `lib/insights.ts`, `graphql/insights.ts`. Tests: `node --test lib/__tests__/insights.test.ts`.
+Code: `pages/web/dashboard/`, `pages/admin/insights/`, `lib/{period,home,geo,dashboard,insights}.ts`, `graphql/insights.ts`. Tests: `node --test lib/__tests__/dashboard.test.ts`.
