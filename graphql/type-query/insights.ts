@@ -17,8 +17,8 @@ const SEARCH_FIELDS = `
 `;
 
 export const GET_SHOP_INSIGHTS = `
-query ShopInsights($from: String, $to: String) {
-  shopInsights(from: $from, to: $to) {
+query ShopInsights($from: String, $to: String, $lifetime: Boolean) {
+  shopInsights(from: $from, to: $to, lifetime: $lifetime) {
     from
     to
     steps { step visits }
@@ -61,8 +61,8 @@ query ShopInsights($from: String, $to: String) {
 `;
 
 export const GET_SHOP_TRAFFIC = `
-query ShopTraffic($from: String!, $to: String!) {
-  shopTraffic(from: $from, to: $to) {
+query ShopTraffic($from: String, $to: String, $lifetime: Boolean) {
+  shopTraffic(from: $from, to: $to, lifetime: $lifetime) {
     status
     visitors
     sessions
@@ -82,8 +82,8 @@ const SALES_FIELDS = `
 `;
 
 export const GET_MY_SALES = `
-query MySales($from: String!, $to: String!) {
-  mySales(from: $from, to: $to) {
+query MySales($from: String, $to: String, $lifetime: Boolean) {
+  mySales(from: $from, to: $to, lifetime: $lifetime) {
     from
     to
     current {${SALES_FIELDS}}

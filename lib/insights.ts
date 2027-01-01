@@ -69,6 +69,23 @@ const dayFormat = (options: Intl.DateTimeFormatOptions) => {
 };
 export const fullDay = dayFormat({ day: "numeric", month: "short", year: "numeric" });
 export const shortDay = dayFormat({ day: "numeric", month: "short" });
+export const fullMonth = dayFormat({ month: "long", year: "numeric" });
+export const shortMonth = dayFormat({ month: "short", year: "2-digit" });
+
+/** Adds the days of each month up; a month is named by its first day. */
+export const byMonth = <T extends { day: string }>(daily: T[]): T[] => {
+  const months = new Map<string, T>();
+  for (const row of daily) {
+    const day = `${row.day.slice(0, 7)}-01`;
+    const sum: Record<string, unknown> = { ...(months.get(day) ?? { day }) };
+    for (const [key, value] of Object.entries(row)) {
+      // cents, so that adding many days leaves no 0.30000000000000004
+      if (typeof value === "number") sum[key] = Math.round((Number(sum[key] ?? 0) + value) * 100) / 100;
+    }
+    months.set(day, sum as T);
+  }
+  return [...months.values()];
+};
 
 /** An API older than this page rejects the query. Apollo puts a 400 reply's text in `bodyText`. */
 export const isOutdatedServer = (error: unknown) => {

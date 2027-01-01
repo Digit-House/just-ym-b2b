@@ -1,21 +1,21 @@
 import { useReducedMotion } from "framer-motion";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fullDay, shortDay, shortNumber } from "@/lib/insights";
+import { fullDay, fullMonth, shortDay, shortMonth, shortNumber } from "@/lib/insights";
 import type { Metric, TrendDay } from "./trendMetrics";
 
-type Props<K extends string> = { daily: TrendDay<K>[]; metric: Metric<K> };
+type Props<K extends string> = { daily: TrendDay<K>[]; metric: Metric<K>; monthly: boolean };
 
-const TrendChart = <K extends string>({ daily, metric }: Props<K>) => {
+const TrendChart = <K extends string>({ daily, metric, monthly }: Props<K>) => {
   const reduced = useReducedMotion();
   const { label, series, format } = metric;
   return (
     <div className="h-72 w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={daily} title={`${label} per day`} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+        <BarChart data={daily} title={`${label} per ${monthly ? "month" : "day"}`} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#f3f4f6" />
           <XAxis
             dataKey="day"
-            tickFormatter={shortDay}
+            tickFormatter={monthly ? shortMonth : shortDay}
             minTickGap={24}
             tickLine={false}
             axisLine={{ stroke: "#e5e7eb" }}
@@ -31,7 +31,7 @@ const TrendChart = <K extends string>({ daily, metric }: Props<K>) => {
           />
           <Tooltip
             cursor={{ fill: "#eef2ff" }}
-            labelFormatter={(day) => fullDay(String(day))}
+            labelFormatter={(day) => (monthly ? fullMonth : fullDay)(String(day))}
             formatter={(value) => format(Number(value))}
             contentStyle={{ borderRadius: 8, borderColor: "#e5e7eb", fontSize: 13 }}
           />

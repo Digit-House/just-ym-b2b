@@ -8,7 +8,7 @@ import SectionCard from "./SectionCard";
 const share = (value: number, all: number[]) => value / Math.max(...all, 1);
 const Empty = ({ text }: { text: string }) => <p className="text-sm text-gray-500">{text}</p>;
 
-const AudienceCards = ({ data }: { data: ShopInsightsT }) => {
+const AudienceCards = ({ data, lifetime }: { data: ShopInsightsT; lifetime: boolean }) => {
   const { devices, destinations, customers, leadTimes } = data;
   const { newCustomers, returningCustomers } = customers;
   const buyers = newCustomers + returningCustomers;
@@ -28,7 +28,14 @@ const AudienceCards = ({ data }: { data: ShopInsightsT }) => {
           />
         )}
       </SectionCard>
-      <SectionCard title="New and returning customers" help="Returning means they had paid for an order before this period.">
+      <SectionCard
+        title="New and returning customers"
+        help={
+          lifetime
+            ? "Returning means they paid for more than one order."
+            : "Returning means they had paid for an order before this period."
+        }
+      >
         {buyers === 0 ? (
           <Empty text="No paying customers yet" />
         ) : (

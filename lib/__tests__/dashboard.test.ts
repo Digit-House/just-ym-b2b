@@ -3,10 +3,12 @@ import { test } from "node:test";
 import { countryName, deviceName, leadName, referrerName, stepDrops } from "../dashboard.ts";
 import { fitView, mapPoints, minZoomFor } from "../geo.ts";
 import { homePage } from "../home.ts";
+import { byMonth, fullMonth } from "../insights.ts";
 import {
   bangkokToday,
   dayCount,
   fromDayKey,
+  LIFETIME_FROM,
   parsePeriod,
   pickDay,
   rangeError,
@@ -23,11 +25,22 @@ test("today is the Bangkok day", () => {
   assert.equal(bangkokToday(new Date("2026-12-31T17:00:00Z")), "2027-01-01");
 });
 
-test("the three buttons", () => {
+test("the four buttons", () => {
   assert.deepEqual(parse(""), last30);
   assert.deepEqual(parse("period=30d"), last30);
   assert.deepEqual(parse("period=7d"), { preset: "7d", from: "2027-01-09", to: TODAY });
   assert.deepEqual(parse("period=month"), { preset: "month", from: "2027-01-01", to: TODAY });
+  assert.deepEqual(parse("period=lifetime"), { preset: "lifetime", from: LIFETIME_FROM, to: TODAY });
+});
+
+test("the lifetime chart adds days up per month", () => {
+  const day = (d: string, orders: number, amount: number) => ({ day: d, orders, amount });
+  assert.deepEqual(byMonth([day("2026-12-30", 1, 0.1), day("2026-12-31", 2, 0.2), day("2027-01-01", 0, 5)]), [
+    day("2026-12-01", 3, 0.3),
+    day("2027-01-01", 0, 5),
+  ]);
+  assert.deepEqual(byMonth([]), []);
+  assert.equal(fullMonth("2026-12-01"), "December 2026");
 });
 
 test("old ?days= links still work", () => {

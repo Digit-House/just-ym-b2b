@@ -12,9 +12,9 @@ import TicketsCard from "./TicketsCard";
 import TrendCard from "./TrendCard";
 import { SHOP_METRICS } from "./trendMetrics";
 
-const InsightsContent = ({ data }: { data: ShopInsightsT }) => (
+const InsightsContent = ({ data, lifetime }: { data: ShopInsightsT; lifetime: boolean }) => (
   <div className="flex flex-col gap-4">
-    <KpiGrid data={data} />
+    <KpiGrid data={data} lifetime={lifetime} />
     <ResellerCard resellers={data.resellers} />
     {hasNoData(data) ? (
       <EmptyState
@@ -24,11 +24,11 @@ const InsightsContent = ({ data }: { data: ShopInsightsT }) => (
       />
     ) : (
       <>
-        <TrendCard daily={data.daily} metrics={SHOP_METRICS} />
+        <TrendCard daily={data.daily} metrics={SHOP_METRICS} monthly={lifetime} />
         <StepsCard steps={data.steps} since={data.stepsSince} />
         <TicketsCard products={data.products} />
         <MapCard countries={data.countries} places={data.places} />
-        <AudienceCards data={data} />
+        <AudienceCards data={data} lifetime={lifetime} />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <SearchCard title="Top searches" empty="No searches yet" rows={data.topSearches} />
           <SearchCard

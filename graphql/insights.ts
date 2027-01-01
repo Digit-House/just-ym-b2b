@@ -1,3 +1,4 @@
+import type { PeriodT } from "@/lib/period";
 import { warpGql } from "@/util";
 import client from "./client";
 import { GET_MY_SALES, GET_SHOP_INSIGHTS, GET_SHOP_TRAFFIC } from "./type-query/insights";
@@ -100,17 +101,16 @@ export type MySalesT = {
   products: { productId: string; name: string; tickets: number; amount: number }[];
 };
 
-type RangeT = { from: string; to: string };
-
-const run = async <T>(query: string, field: string, { from, to }: RangeT) => {
+const run = async <T>(query: string, field: string, { preset, from, to }: PeriodT) => {
   const res = await client.query<Record<string, T>>({
     query: warpGql(query),
-    variables: { from, to },
+    // For the lifetime the API finds the first day itself.
+    variables: preset === "lifetime" ? { lifetime: true } : { from, to },
     fetchPolicy: "no-cache",
   });
   return res.data![field];
 };
 
-export const getShopInsights = (range: RangeT) => run<ShopInsightsT>(GET_SHOP_INSIGHTS, "shopInsights", range);
-export const getShopTraffic = (range: RangeT) => run<ShopTrafficT>(GET_SHOP_TRAFFIC, "shopTraffic", range);
-export const getMySales = (range: RangeT) => run<MySalesT>(GET_MY_SALES, "mySales", range);
+export const getShopInsights = (period: PeriodT) => run<ShopInsightsT>(GET_SHOP_INSIGHTS, "shopInsights", period);
+export const getShopTraffic = (period: PeriodT) => run<ShopTrafficT>(GET_SHOP_TRAFFIC, "shopTraffic", period);
+export const getMySales = (period: PeriodT) => run<MySalesT>(GET_MY_SALES, "mySales", period);

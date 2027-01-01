@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { getShopTraffic, type ShopTrafficT } from "@/graphql/insights";
 import { referrerName, stepDrops } from "@/lib/dashboard";
 import { count } from "@/lib/insights";
+import type { PeriodT } from "@/lib/period";
 import { useUser } from "@/provider/UserProvider";
 import BarList from "./BarList";
 import SectionCard from "./SectionCard";
@@ -58,11 +59,11 @@ const Numbers = ({ traffic }: { traffic: ShopTrafficT }) => (
 );
 
 /** Loaded on its own: a problem here never hides the rest of the page. */
-const TrafficSection = ({ from, to }: { from: string; to: string }) => {
+const TrafficSection = ({ period }: { period: PeriodT }) => {
   const { user } = useUser();
   const { data, isFetching, isPlaceholderData, refetch } = useQuery({
-    queryKey: ["shop-traffic", user?.id, from, to],
-    queryFn: () => getShopTraffic({ from, to }),
+    queryKey: ["shop-traffic", user?.id, period.from, period.to],
+    queryFn: () => getShopTraffic(period),
     placeholderData: keepPreviousData,
     retry: 1,
     staleTime: 5 * 60 * 1000,

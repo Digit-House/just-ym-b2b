@@ -21,7 +21,7 @@ const RangePicker = ({ period, today, onApply }: Props) => {
 
   const toggle = (next: boolean) => {
     setOpen(next);
-    if (next) setDraft({ from: period.from, to: period.to });
+    if (next) setDraft(period.preset === "lifetime" ? {} : { from: period.from, to: period.to });
   };
   const apply = () => {
     if (!draft.from || !end || error) return;

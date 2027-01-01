@@ -1,5 +1,5 @@
 import { formatPrice } from "@/lib/utils";
-import { count, fullDay } from "@/lib/insights";
+import { count, fullDay, fullMonth } from "@/lib/insights";
 
 export type Metric<K extends string> = {
   label: string;
@@ -33,14 +33,16 @@ export const SALES_METRICS: Metrics<"amount" | "orders"> = {
   orders: single("Orders", "orders"),
 };
 
-/** Total and busiest day in words, for readers who cannot see the bars. */
-export const trendSummary = <K extends string>(daily: TrendDay<K>[], { label, series, format }: Metric<K>) => {
+/** Total and busiest day or month in words, for readers who cannot see the bars. */
+export const trendSummary = <K extends string>(daily: TrendDay<K>[], { label, series, format }: Metric<K>, monthly = false) => {
+  const unit = monthly ? "month" : "day";
+  const name = monthly ? fullMonth : fullDay;
   const totals = daily.map((d) => series.reduce((sum, s) => sum + d[s.key], 0));
   const total = totals.reduce((a, b) => a + b, 0);
   if (total === 0) return { total, text: `No ${label.toLowerCase()} in this period.` };
   const best = totals.indexOf(Math.max(...totals));
   return {
     total,
-    text: `${label} over ${daily.length} ${daily.length === 1 ? "day" : "days"}: ${format(total)} in total. Highest on ${fullDay(daily[best].day)} with ${format(totals[best])}.`,
+    text: `${label} over ${daily.length} ${daily.length === 1 ? unit : `${unit}s`}: ${format(total)} in total. Highest ${monthly ? "in" : "on"} ${name(daily[best].day)} with ${format(totals[best])}.`,
   };
 };

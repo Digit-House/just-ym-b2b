@@ -2,9 +2,12 @@
 export const MAX_DAYS = 366;
 const DAY_MS = 86_400_000;
 
-export const PRESETS = ["7d", "30d", "month"] as const;
+export const PRESETS = ["7d", "30d", "month", "lifetime"] as const;
 export type PresetT = (typeof PRESETS)[number];
 export type PeriodT = { preset: PresetT | "custom"; from: string; to: string };
+
+/** Before the shop opened: the API answers with the real first day, the CSV export uses this one. */
+export const LIFETIME_FROM = "2020-01-01";
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
@@ -24,11 +27,13 @@ export const rangeError = (from: string, to: string, today: string): string | nu
   return null;
 };
 
-export const presetRange = (preset: PresetT, today: string): PeriodT => ({
-  preset,
-  from: preset === "month" ? `${today.slice(0, 7)}-01` : addDays(today, preset === "7d" ? -6 : -29),
-  to: today,
-});
+const FIRST_DAY: Record<PresetT, (today: string) => string> = {
+  "7d": (today) => addDays(today, -6),
+  "30d": (today) => addDays(today, -29),
+  month: (today) => `${today.slice(0, 7)}-01`,
+  lifetime: () => LIFETIME_FROM,
+};
+export const presetRange = (preset: PresetT, today: string): PeriodT => ({ preset, from: FIRST_DAY[preset](today), to: today });
 
 /** The period in the address; anything invalid falls back to the last 30 days. */
 export const parsePeriod = (params: URLSearchParams, today: string): PeriodT => {

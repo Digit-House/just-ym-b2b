@@ -1,16 +1,18 @@
 import { useState } from "react";
+import { byMonth } from "@/lib/insights";
 import SectionCard from "./SectionCard";
 import SegmentedSwitch from "./SegmentedSwitch";
 import TrendChart from "./TrendChart";
 import { trendSummary, type Metrics, type TrendDay } from "./trendMetrics";
 
-type Props<K extends string> = { daily: TrendDay<K>[]; metrics: Metrics<K> };
+type Props<K extends string> = { daily: TrendDay<K>[]; metrics: Metrics<K>; monthly?: boolean };
 
-const TrendCard = <K extends string>({ daily, metrics }: Props<K>) => {
+const TrendCard = <K extends string>({ daily, metrics, monthly = false }: Props<K>) => {
+  const rows = monthly ? byMonth(daily) : daily;
   const options = Object.entries(metrics).map(([value, m]) => ({ value, label: m.label }));
   const [choice, setChoice] = useState(options[0].value);
   const metric = metrics[choice];
-  const { total, text } = trendSummary(daily, metric);
+  const { total, text } = trendSummary(rows, metric, monthly);
   const { series } = metric;
 
   return (
@@ -21,9 +23,9 @@ const TrendCard = <K extends string>({ daily, metrics }: Props<K>) => {
       {total === 0 ? (
         <p className="flex h-72 items-center justify-center text-sm text-gray-500">{text}</p>
       ) : (
-        <figure aria-label={`${metric.label} per day`}>
+        <figure aria-label={`${metric.label} per ${monthly ? "month" : "day"}`}>
           <figcaption className="sr-only">{text}</figcaption>
-          <TrendChart daily={daily} metric={metric} />
+          <TrendChart daily={rows} metric={metric} monthly={monthly} />
         </figure>
       )}
       {/* Height kept for one-series metrics so the cards below do not move. */}

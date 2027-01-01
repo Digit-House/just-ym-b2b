@@ -14,9 +14,9 @@ import { SALES_METRICS } from "@/pages/admin/insights/_components/trendMetrics";
 import DashboardHeader from "./_components/DashboardHeader";
 import { usePeriod } from "./_components/usePeriod";
 
-const Sales = ({ data }: { data: MySalesT }) => {
+const Sales = ({ data, lifetime }: { data: MySalesT; lifetime: boolean }) => {
   const { current, previous } = data;
-  const days = data.daily.length;
+  const days = lifetime ? null : data.daily.length;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -39,7 +39,7 @@ const Sales = ({ data }: { data: MySalesT }) => {
         />
       ) : (
         <>
-          <TrendCard daily={data.daily} metrics={SALES_METRICS} />
+          <TrendCard daily={data.daily} metrics={SALES_METRICS} monthly={lifetime} />
           <SectionCard title="Best selling tickets">
             {data.products.length === 0 ? (
               <p className="text-sm text-gray-500">No tickets sold in this period</p>
@@ -65,11 +65,11 @@ const Sales = ({ data }: { data: MySalesT }) => {
 const MySales = () => {
   const { user } = useUser();
   const state = usePeriod();
-  const { from, to } = state.period;
+  const { preset, from, to } = state.period;
   // Keyed by user and days: a late answer lands in its own entry and never replaces newer numbers.
   const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
     queryKey: ["my-sales", user?.id, from, to],
-    queryFn: () => getMySales({ from, to }),
+    queryFn: async () => ({ sales: await getMySales(state.period), lifetime: preset === "lifetime" }),
     placeholderData: keepPreviousData,
     retry: 1,
     staleTime: 5 * 60 * 1000,
@@ -79,7 +79,7 @@ const MySales = () => {
     if (data) {
       return (
         <div aria-busy={isPlaceholderData} className={isPlaceholderData ? "opacity-50" : undefined}>
-          <Sales data={data} />
+          <Sales data={data.sales} lifetime={data.lifetime} />
         </div>
       );
     }
@@ -89,7 +89,7 @@ const MySales = () => {
 
   return (
     <PageContainer>
-      <DashboardHeader subtitle="Your own sales." selfSale {...state} />
+      <DashboardHeader subtitle="Your own sales." selfSale firstDay={data?.lifetime ? data.sales.from : undefined} {...state} />
       {body()}
     </PageContainer>
   );

@@ -5,9 +5,9 @@ import KpiCard from "./KpiCard";
 
 const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
 
-const KpiGrid = ({ data }: { data: ShopInsightsT }) => {
+const KpiGrid = ({ data, lifetime }: { data: ShopInsightsT; lifetime: boolean }) => {
   const { current, previous } = data;
-  const days = data.daily.length;
+  const days = lifetime ? null : data.daily.length;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <KpiCard
