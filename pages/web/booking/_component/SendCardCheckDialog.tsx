@@ -86,7 +86,7 @@ const SendCardCheckDialog = ({ targets, open, onClose, onDone }: Props) => {
     <div onClick={(e) => e.stopPropagation()}>
       <Dialog open={open} onOpenChange={(v) => !loading && !v && onClose()}>
         {/* [translate:none]: the shared dialog centers with both transform and translate here, which double-shifts it */}
-        <DialogContent className="[translate:none]">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {results ? "Card check results" : `Send card check to ${n} booking${n === 1 ? "" : "s"}?`}
